@@ -38,7 +38,8 @@ window.BUNDLED_PACKS.push({
     "17",
     "18",
     "19",
-    "20"
+    "20",
+    "member-vows"
   ],
   "chapters": {
     "preface": {
@@ -3134,17 +3135,18 @@ window.BUNDLED_PACKS.push({
               "p",
               1,
               "If any member asserts that this Manual has been violated in any case, such member may file a written objection citing the alleged violation. This written objection shall be included by the Secretary in the report of the case to the General Assembly filed under OMSJC 19.2."
-            ],
-            [
-              "p",
-              0,
-              "STANDING Judicial Commission"
-            ],
-            [
-              "p",
-              0,
-              "MEMBER VOWS"
-            ],
+            ]
+          ]
+        }
+      ]
+    },
+    "member-vows": {
+      "title": "Standing Judicial Commission Member Vows",
+      "sections": [
+        {
+          "ref": "Member Vows",
+          "prose": true,
+          "blocks": [
             [
               "p",
               0,

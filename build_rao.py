@@ -19,6 +19,15 @@ from lxml import html as lxml_html
 SOURCE = "https://www.pcaac.org/book-of-church-order/rules-of-assembly-operations/"
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "content" / "rao.js"
+# Official 2026 English BCO PDF, p. 261. The web edition can omit this front matter.
+PREFATORY_STATEMENT_2026 = (
+    "In keeping with the concept that the Bylaws are designed for the conduct "
+    "of Presbyterian Church in America (A Corporation) in regard to civil matters, "
+    "the Rules of Assembly Operations (RAO) is designed to serve the General Assembly "
+    "itself as an ecclesiastical organization. Therefore, care should be taken that "
+    "these Rules contain only that which is essential for the biblical and efficient "
+    "operation of the General Assembly ecclesiastically."
+)
 
 
 def fetch() -> str:
@@ -78,6 +87,8 @@ def build(source: str) -> dict:
             continue
         heading = container.xpath('.//h4[1]')
         title = text(heading[0]) if heading else f"Article {article}"
+        if article == "20" and not title.upper().startswith("ARTICLE XX"):
+            title = f"Article XX. {title}"
         sections: list[dict] = []
         current: dict | None = None
         prose: list[list[str]] = []
@@ -108,6 +119,23 @@ def build(source: str) -> dict:
 
     assert order == [str(n) for n in range(1, 21)], f"expected RAO articles 1–20, got {order}"
     assert any(s["ref"] == "16-3" for s in chapters["16"]["sections"]), "RAO 16-3 missing"
+    preface = root.xpath(
+        "//*[self::h2 or self::h3 or self::h4 or self::h5 or self::p]"
+        "[translate(normalize-space(), 'abcdefghijklmnopqrstuvwxyz', "
+        "'ABCDEFGHIJKLMNOPQRSTUVWXYZ') = 'PREFATORY STATEMENT']/following-sibling::*[1][self::p]"
+    )
+    if preface:
+        statement = html.escape(text(preface[0]), quote=False)
+    elif edition.endswith("(2026)"):
+        statement = PREFATORY_STATEMENT_2026
+    else:
+        raise ValueError("Check the current PCA edition for the RAO Prefatory Statement")
+    chapters = {
+        "preface": {"title": "Prefatory Statement", "sections": [
+            {"ref": "Prefatory Statement", "prose": True, "blocks": [["p", 0, statement]]}
+        ]},
+        **chapters,
+    }
     return {
         "format": "pca-constitution-pack",
         "version": 1,
@@ -125,7 +153,7 @@ def build(source: str) -> dict:
             "lede": "The current Rules of Assembly Operations, governing the ecclesiastical work of the General Assembly.",
             "meta": f"20 articles · {edition} · supplementary PCA material",
         },
-        "order": order,
+        "order": ["preface", *order],
         "chapters": chapters,
     }
 

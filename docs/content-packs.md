@@ -316,6 +316,6 @@ The schema is intentionally stricter than the importer: it requires the fields a
 
 ## Official PCA supplementary texts
 
-The reader loads each supplementary document from its own pack in `content/`: `rao.js`, `omsjc.js`, `incorporation.js`, `corporate-bylaws.js`, `naparc.js`, and `bco-subject-index.js`. Each document’s contents page shows its edition and official source link.
+The reader loads each supplementary document from its own pack in `content/`: `rao.js`, `omsjc.js`, `incorporation.js`, `corporate-bylaws.js`, `naparc.js`, and `bco-subject-index.js`. Each document shows its edition and official source in the reader. The [2026 verification record](bco-edition-verification.md#supplementary-texts-and-navigation) identifies the passages checked against the official edition.
 
-To refresh the bundled texts, run `python build_bco_supplements.py` with Python, lxml, and curl, then commit the updated pack files and bump the cache version in `sw.js`.
+To refresh the bundled texts, run `python build_bco_supplements.py` with Python, lxml, and curl, then check the resulting packs against the official PDF and bump the cache version in `sw.js`. For RAO, verify the Prefatory Statement in the PDF if the website omits it.

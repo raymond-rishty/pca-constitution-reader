@@ -35,3 +35,23 @@ The comparison allows equivalent whitespace, dash, quote and ellipsis glyphs, an
 4. Update the bundled English edition metadata in `content/bco.js` after resolving the differences. Home reads the active language's edition, and About & Sources cites the verified English source and identifies the bundled translations. Review the Spanish and Korean notices against their own editions.
 5. Change the service worker cache version. Serve the previous and candidate revisions in turn from the same local origin with the same browser profile. Wait for the previous worker to control the page, switch to the candidate, then refresh. Check that the edition notice, a corrected provision, and Appendix H's figure update. Go offline and reopen a provision to verify that the updated app shell and English data are cached together.
 6. After the Pages build publishes the release commit, repeat the refresh with a browser profile that had previously loaded the live reader. Verify the English Home and About labels, the PDF link, provisions 11-4, 12-3, 31-10, 35-16 and 56-6, and Appendices E and H. Test the same routes in a fresh profile and record the deployed commit and the results on the release issue.
+
+
+## Supplementary texts and navigation
+
+The 2026 recheck used the official English PDF identified above. Its companion documents follow the BCO text. Each bundled pack records the relevant PCA web source and the 53rd General Assembly revision or edition cutoff. The RAO Prefatory Statement comes from PDF page 261. The OMSJC member vows follow section 20 in print and have their own contents entry and link in the reader.
+
+The table records reference and exact-phrase searches exercised in Chromium. Each result opened the expected passage, matched representative wording from the PDF, and reopened from its URL in a fresh page. Page numbers are PDF page numbers.
+
+| Publication | Checked passages | PDF pages |
+| --- | --- | --- |
+| Book of Church Order | Preliminary Principle 1, Form of Government 1-1, Rules of Discipline 35-16, Directory for Worship 51-3 and 59-3, Appendix I | 10, 13, 123, 165, 183, 233 |
+| BCO subject index | Accused | 243 |
+| Rules of Assembly Operations | Prefatory Statement, 1-1 | 261, 264 |
+| Operating Manual for Standing Judicial Commission | 20.1, Standing Judicial Commission Member Vows | 404, 406 |
+| Certificate of Incorporation | Fourth | 408 |
+| Corporate Bylaws | Article II, Section 6 | 413 |
+| NAPARC Golden Rule Comity Agreement | Provision 3 | 422 |
+| NAPARC Agreement on Transfer of Members | Provision 4, Congregational Transfer | 423 |
+
+All 133 numbered RAO provisions and 129 numbered OMSJC provisions matched the reference inventories in the PDF. The reading view and provision drawer were also checked for the advisory status of BCO 51-3 and the constitutional authority of BCO 59-3. All six packs regenerated from the official PCA web pages, with the PDF supplying the RAO front matter.
