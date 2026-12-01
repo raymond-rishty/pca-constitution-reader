@@ -328,6 +328,21 @@
   .note-input:focus{outline:none; border-color:var(--navy)}
   .note-save{margin-top:6px; font-family:var(--sans); font-size:.78rem; color:#fff; background:var(--navy); border:none; border-radius:2px; padding:6px 12px; cursor:pointer}
   .note-save:hover{background:var(--navy-deep)}
+  .bookmark-toggle{display:inline-grid; place-items:center; vertical-align:middle; width:44px; height:44px; margin:-12px 0; padding:0; background:none; border:0; border-radius:3px; color:var(--navy); cursor:pointer}
+  .bookmark-toggle svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6}
+  .bookmark-toggle:hover{background:var(--accent-soft)}
+  .bookmark-toggle[aria-pressed="true"] svg{fill:currentColor}
+  .saved-page{max-width:var(--measure); margin:auto; font-family:var(--sans)}
+  .saved-page h1{font-family:var(--serif); margin-bottom:20px}
+  .saved-tools{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:16px}
+  .saved-tools label{display:grid; gap:4px; font-size:.82rem}
+  .saved-tools label:first-child{flex:1 1 15rem}
+  .saved-tools input,.saved-tools select{min-width:0; min-height:44px; padding:8px; font:inherit; font-size:1rem; color:var(--ink); background:var(--paper); border:1px solid var(--line-2); border-radius:2px}
+  .saved-list{list-style:none; padding:0; margin:0}
+  .saved-list li{border-bottom:1px solid var(--line); padding:12px 0; overflow-wrap:anywhere}
+  .saved-list a{color:var(--navy); font-weight:600}
+  .saved-meta,.saved-status{color:var(--muted); font-size:.83rem}
+  .saved-text{margin:5px 0; white-space:pre-wrap}
   /* packs & notes panel */
   .packs{padding:0}
   .packs-head{display:flex; align-items:center; justify-content:space-between; padding:15px 20px; border-bottom:1px solid var(--line); font-family:var(--serif); font-weight:600; color:var(--navy); font-size:1.05rem}
@@ -570,6 +585,7 @@
     <label for="bcoLanguage">BCO language</label>
     <select class="language-select" id="bcoLanguage" aria-label="Book of Church Order language" title="Book of Church Order language (other books remain in English)"></select>
   </div>
+  <button class="mm-item" data-saved>Saved</button>
   <button class="mm-item" data-import>Import &amp; notes…</button>
   <button class="mm-item" data-about>About</button>
   <button class="mm-item" id="mmInstall" data-install>Install as App</button>
@@ -602,6 +618,7 @@
 <nav class="botnav" aria-label="Primary">
   <button class="bn" data-bn="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg><span>Home</span></button>
   <button class="bn" data-bn="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><line x1="20" y1="20" x2="16" y2="16"/></svg><span>Search</span></button>
+  <button class="bn" data-bn="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span></button>
   <button class="bn" data-bn="contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="7" x2="20" y2="7"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="17" x2="20" y2="17"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg><span>Contents</span></button>
 </nav>
 
@@ -807,11 +824,12 @@ const DOSSIER = {
   "Q.1":{quote:"Man's chief end is to glorify God, and to enjoy him for ever.", cases:0, ov:0, inq:1, rpr:1, amend:[]},
 };
 
-/* user-authored notes (distinct from derived citations) — keyed by the same provision ref */
-const NOTES = {
+/* Notes are grouped by reference for pack compatibility. New entries also identify their book. */
+const NOTES = Object.assign(Object.create(null), {
   "Q.1":[{who:"You", when:"Apr 2026", text:"WLC Q.1 gives the fuller treatment of “enjoy him for ever.” Cross-reference for the membership class."}],
   "24-1":[{who:"You", when:"Mar 2026", text:"Note the link to BCO 21 on the manner of ordination."}],
-};
+});
+let bookmarks=[];
 
 /* ── notes + content packs: persistence (localStorage) + portable import/export ── */
 window.BCO_COMMENTARIES = window.BCO_COMMENTARIES || [];   // [{label, entries}] — multiple commentary packs (Smith, Ramsay, …)
@@ -819,6 +837,10 @@ const PACK_FORMAT = "pca-constitution-pack";
 const BCO_EDITION_FORMAT = "pca-reader-bco-edition";
 (function restore(){                                   // durable when served; file:// may not persist (export files cover that)
   try{ const n=localStorage.getItem("pcacon.notes"); if(n){ const o=JSON.parse(n); Object.keys(NOTES).forEach(k=>delete NOTES[k]); Object.assign(NOTES, o); } }catch(e){}
+  try{
+    const stored=JSON.parse(localStorage.getItem('pcacon.bookmarks'));
+    if(Array.isArray(stored)) bookmarks=stored.filter(b=>typeof b?.book==='string' && typeof b.ref==='string');
+  }catch(e){}
   try{
     const cs=localStorage.getItem("pcacon.commentaries");
     if(cs){ window.BCO_COMMENTARIES = (JSON.parse(cs)||[]).filter(c=>c&&c.entries); }
@@ -901,7 +923,12 @@ function importPack(obj){
   if(!obj || obj.format!==PACK_FORMAT) throw new Error("Not a PCA Constitution pack file.");
   const entries=obj.entries||{}, n=Object.keys(entries).length+(Array.isArray(obj.sections)?obj.sections.length:0);
   if(obj.kind==="notes"){                              // merge (non-destructive), dedup by text
-    for(const ref in entries){ const have=NOTES[ref]||(NOTES[ref]=[]); const seen=new Set(have.map(x=>x.text)); (entries[ref]||[]).forEach(x=>{ if(!seen.has(x.text)) have.push(x); }); }
+    for(const [ref,notes] of Object.entries(entries)){
+      const have=NOTES[ref]||(NOTES[ref]=[]);
+      for(const note of notes){
+        if(!have.some(existing=>existing.text===note.text && (existing.book||'')===(note.book||''))) have.push(note);
+      }
+    }
     saveNotes();
   } else if(obj.kind==="commentary"){                  // add, or replace a same-named pack (so re-import updates)
     const label=obj.label||"Commentary", pack={label, entries, sections:Array.isArray(obj.sections)?obj.sections:[], corpus:obj.corpus||"bco"};
@@ -1135,6 +1162,7 @@ function resolveIcon(c){                          // pack-supplied icon -> SVG/g
 // Each visit is a page, a panel over a page, or one match in a search.
 // The public fragment identifies the passage. Private search state lives in the tab's history.
 let visit=null, backPending=false;
+const SAVED_ROUTE='@saved';
 const visited=new Map();
 const noteDrafts=new WeakMap();
 const byId=id=>document.getElementById(id);
@@ -1144,6 +1172,7 @@ function visitLabel(place){
   if(place.panel==='drawer') return (COMPONENTS[current]?.abbr||current)+' '+provisionLabel(current,place.drawer.ref);
   if(place.panel==='packs') return 'Packs & Notes';
   if(!place.route) return 'Home';
+  if(place.route===SAVED_ROUTE) return 'Saved';
   if(place.route==='about') return 'About & Sources';
   const [book,ref]=place.route.split('/');
   return (COMPONENTS[book]?.abbr||book)+' '+(ref||'contents');
@@ -1158,6 +1187,7 @@ function rememberVisit(persist){
   if(!visit) return;
   visit.y=window.scrollY;
   if(visit.panel==='search') visit.search=searchPosition();
+  if(view==='saved') visit.saved={query:byId('savedQuery').value, filter:byId('savedFilter').value};
   if(visit.panel==='drawer'){
     visit.drawer={ref:drawerRef, tab:dTab, filter:dFilter, sort:dSort, commentary:dCommSel, footnote:dFnSel, top:byId('dBody').scrollTop};
     if(dTab==='comm') visit.drawer.openSections=[...byId('dBody').querySelectorAll('details')].map(el=>el.open);
@@ -1187,7 +1217,7 @@ function writeVisit(next, replace=false){
   }
   visit={...next,readerVisit:1,key:replace?previous.key:visitKey(),back:replace?previous.back:true,
     backLabel:replace?previous.backLabel:visitLabel(previous)};
-  const url=visit.route?'#'+visit.route:location.pathname+location.search;
+  const url=visit.route?'#'+encodeURI(visit.route):location.pathname+location.search;
   history[replace?'replaceState':'pushState'](visit,'',url);
   displayVisit(previous);
 }
@@ -1219,7 +1249,7 @@ function restoreVisit(state){
     visit.search={...previous.match.search};
   }
   displayVisit(previous);
-  history.replaceState(visit,'',visit.route?'#'+visit.route:location.pathname+location.search);
+  history.replaceState(visit,'',visit.route?'#'+encodeURI(visit.route):location.pathname+location.search);
 }
 function displayVisit(previous){
   byId('referencePreview').close();
@@ -1229,7 +1259,8 @@ function displayVisit(previous){
   byId('packWrap').classList.remove('show');
   if(!previous || previous.route!==visit.route || previous.target?.anchor!==visit.target?.anchor){
     applyRoute();
-  }
+  }else if(view==='saved' && !visit.panel) renderSavedResults();
+  if(view==='saved' && !visit.panel && !visit.focus) visit.focus='savedHeading';
   if(visit.density && view==='read' && cur.mode==='scroll'){
     byId('doc').className='doc cat-'+visit.density;
     document.querySelectorAll('.density button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.density===visit.density));
@@ -1294,6 +1325,7 @@ function applyRoute(){
   const raw = visit.route;
   if(!raw){ showHome(); return; }
   if(raw === 'about'){ showAbout(); return; }
+  if(raw === SAVED_ROUTE){ showSaved(); return; }
   const i = raw.indexOf('/');
   const book = i < 0 ? raw : raw.slice(0, i);
   const rest = i < 0 ? '' : raw.slice(i + 1);
@@ -1310,7 +1342,114 @@ function applyRoute(){
   }
   if(visit.target) openTarget(book, visit.target);
   else if(COMPONENTS[book].mode === 'scroll') openTarget(book, {anchor: rest});
-  else openTarget(book, pagedRoute(book, rest));
+  else {
+    const separator=rest.indexOf('/');
+    const ch=rest.slice(0,separator), anchor=rest.slice(separator+1);
+    const chapter=separator<0 ? null : (book==='wcf'?window.WCF:pagedData(book)?.map)?.[ch];
+    openTarget(book, chapter?.sections?.some(section=>section.ref===anchor) ? {ch,anchor} : pagedRoute(book,rest));
+  }
+}
+
+function provisionTarget(book,ref){
+  const component=Object.hasOwn(COMPONENTS,book) && COMPONENTS[book];
+  if(!component) return;
+  if(component.mode==='scroll'){
+    const number=/^Q\.([1-9]\d*)$/.exec(ref)?.[1];
+    if(window[book.toUpperCase()]?.[Number(number)-1]) return {anchor:ref};
+    return;
+  }
+  const data=book==='wcf' ? {map:window.WCF,order:Object.keys(window.WCF||{})} : pagedData(book);
+  const ch=data?.order.find(id=>!data.map[id]?.vacated && data.map[id]?.sections?.some(section=>section.ref===ref));
+  if(ch!==undefined) return {ch:String(ch),anchor:ref};
+}
+
+function savedItems(){
+  const items=bookmarks.map(({book,ref})=>({book,ref,kind:'bookmark',target:provisionTarget(book,ref)}));
+  for(const [ref,notes] of Object.entries(NOTES)){
+    let legacyTargets;
+    notes.forEach(note=>{
+      if(!note.book){
+        legacyTargets??=Object.keys(COMPONENTS).map(book=>({book,target:provisionTarget(book,ref)})).filter(item=>item.target);
+      }
+      const targets=note.book ? [{book:note.book,target:provisionTarget(note.book,ref)}]
+        : legacyTargets.length ? legacyTargets : [{book:''}];
+      targets.forEach(item=>items.push({...item,ref,note,kind:'note',shared:targets.length>1}));
+    });
+  }
+  return items;
+}
+
+function savedPassageRoute(book,target){
+  const {ch,anchor}=target;
+  const parsed=ch && pagedRoute(book,anchor);
+  return !ch || (parsed.ch===ch && parsed.anchor===anchor) ? book+'/'+anchor : book+'/'+ch+'/'+anchor;
+}
+
+function renderSavedResults(){
+  const query=byId('savedQuery').value.trim().toLowerCase();
+  const filter=byId('savedFilter').value;
+  const entries=savedItems().flatMap((item,index)=>{
+    const {book,ref,kind,target,note,shared}=item;
+    if(filter!=='all' && filter!==kind) return [];
+    const documentName=COMPONENTS[book]?.name||book||'Unknown document';
+    const label=book==='naparc'?ref.replace('.', ' '):provisionLabel(book,ref);
+    const searchable=[documentName,COMPONENTS[book]?.abbr,book,label,ref,ref.replace(/^Q\./,'Q'),note?.text].join(' ').toLowerCase();
+    if(!query.split(/\s+/).every(term=>searchable.includes(term))) return [];
+    const title=esc(documentName+' · '+label);
+    const link=target
+      ? `<a id="saved-result-${index}" href="#${esc(encodeURI(savedPassageRoute(book,target)))}" data-saved-book="${esc(book)}" data-saved-ref="${esc(ref)}">${title}</a>`
+      : `<strong>${title}</strong>`;
+    const details=[note?'Note':'Bookmark'];
+    if(note?.when) details.push(note.when);
+    if(shared) details.push('Legacy note with a shared reference');
+    if(!target) details.push('Provision unavailable');
+    return [`<li>${link}<div class="saved-meta">${esc(details.join(' · '))}</div>${note?`<p class="saved-text">${esc(note.text)}</p>`:''}</li>`];
+  });
+  byId('savedList').innerHTML=entries.join('');
+  byId('savedStatus').textContent=entries.length ? entries.length+' saved '+(entries.length===1?'item':'items')
+    : query || filter!=='all' ? 'No matching saved items.' : 'No bookmarks or notes yet.';
+}
+
+function showSaved(){
+  setView('saved');
+  markBook('');
+  const doc=byId('doc');
+  doc.className='doc';
+  doc.removeAttribute('lang');
+  doc.innerHTML=`<section class="saved-page">
+    <h1 id="savedHeading" tabindex="-1">Saved</h1>
+    <div class="saved-tools">
+      <label>Search saved items<input type="search" id="savedQuery" placeholder="Document, reference, or note text"></label>
+      <label>Show<select id="savedFilter"><option value="all">All items</option><option value="bookmark">Bookmarks</option><option value="note">Notes</option></select></label>
+    </div>
+    <p class="saved-status" id="savedStatus" role="status"></p>
+    <ul class="saved-list" id="savedList"></ul>
+  </section>`;
+  byId('savedQuery').value=visit.saved?.query||'';
+  byId('savedFilter').value=visit.saved?.filter||'all';
+  byId('savedQuery').addEventListener('input',()=>{ renderSavedResults(); rememberVisit(true); });
+  byId('savedFilter').addEventListener('change',()=>{ renderSavedResults(); rememberVisit(true); });
+  renderSavedResults();
+  window.scrollTo(0,0);
+}
+
+function isBookmarked(book,ref){
+  return bookmarks.some(item=>item.book===book && item.ref===ref);
+}
+
+function bookmarkButton(book,ref){
+  const label=(COMPONENTS[book].abbr||book)+' '+provisionLabel(book,ref);
+  return `<button type="button" class="bookmark-toggle" data-bookmark="${esc(ref)}" title="Bookmark ${esc(label)}" aria-label="Bookmark ${esc(label)}" aria-pressed="${isBookmarked(book,ref)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>`;
+}
+
+function toggleBookmark(button){
+  const book=cur.book, ref=button.dataset.bookmark;
+  const saved=isBookmarked(book,ref);
+  const next=saved ? bookmarks.filter(item=>item.book!==book || item.ref!==ref) : [...bookmarks,{book,ref}];
+  try{ localStorage.setItem('pcacon.bookmarks',JSON.stringify(next)); }
+  catch(_){ alert('Could not update this bookmark on this device.'); return; }
+  bookmarks=next;
+  button.setAttribute('aria-pressed',String(!saved));
 }
 
 const ENGLISH_BCO_EDITION = window.BCO_ENGLISH_EDITION;
@@ -1503,7 +1642,7 @@ function renderCatechism(book, anchor){
     const inline = n>0 ? `<a class="sig-inline" data-ref="${ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n}</a>` : '';
     const qText = real ? real.q : (k ? k.q : '[Question '+i+']');
     const aText = real ? real.a : (k ? k.body : SHORT_LOREM);
-    doc += `<div class="prov q" id="p-${ref}"><span class="body"><a class="n" data-ref="${ref}" ${nAttrs(rl,n)}>${ref}</a>${inline} ${qText}</span><span class="ans">${aText}</span></div>`;
+    doc += `<div class="prov q" id="p-${ref}"><span class="body"><a class="n" data-ref="${ref}" ${nAttrs(rl,n)}>${ref}</a>${inline}${bookmarkButton(book,ref)} ${qText}</span><span class="ans">${aText}</span></div>`;
     gut += n>0
       ? `<a class="sig" data-ref="${ref}" aria-hidden="true" tabindex="-1" title="${n} linked GA records for ${ref}"><span class="dot"></span>${n}</a>`
       : `<a class="sig empty" data-ref="${ref}" aria-hidden="true" tabindex="-1" title="No linked GA records on file"><span class="dot"></span></a>`;
@@ -1811,15 +1950,15 @@ function showChapter(book, o){
   ch.provs.forEach(p=>{
     if(p.prose || !p.ref){
       const proseBody = p.blocks ? (book==='bco-subject-index' ? renderBcoIndexRows(p.blocks) : renderBlocks(p.blocks, '')) : (p.body||'');
-      const id = p.ref ? ` id="p-${p.ref}"` : '';
-      if(proseBody) doc += `<div class="prov prose"${id}><div class="body">${proseBody}</div></div>`;
+      const id = p.ref ? ` id="p-${esc(p.ref)}"` : '';
+      if(proseBody) doc += `<div class="prov prose"${id}>${p.ref?bookmarkButton(book,p.ref):''}<div class="body">${proseBody}</div></div>`;
       else if(id) doc += `<div${id}></div>`;
       return;
     }  // prose (front/appendix); keep id if it has footnotes
     const d = dossierFor(p.ref), n = total(d);
     const label = provisionLabel(book,p.ref);
     const rl = (book==='bco'?'BCO ':book.toUpperCase()+' ')+label;
-    const inline = n>0 ? `<a class="sig-inline" data-ref="${p.ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n}</a>` : '';
+    const inline = (n>0 ? `<a class="sig-inline" data-ref="${p.ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n}</a>` : '') + bookmarkButton(book,p.ref);
     const tag = (p.con===true)?`<span class="ptag bind">[ BINDING ]</span>`:'';
     if(ch.q){
       doc += `<div class="prov q" id="p-${p.ref}"><span class="body"><a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${p.ref}</a>${inline}${tag} ${p.q}</span><span class="ans">${p.body}</span></div>`;
@@ -1924,11 +2063,10 @@ function histogram(rows){
     `<div class="hbar"><span class="hd">${String(d).slice(2)}s</span><span class="hbarfill" style="width:${Math.round(dec[d]/max*100)}%"></span><span>${dec[d]}</span></div>`).join('') + `</div>`;
 }
 function notesBlock(ref){
-  const list = NOTES[ref] || [];
-  const items = list.length
-    ? list.map((nt,i)=>`<div class="note" id="dnote-${i}"><div class="note-meta">${nt.who} · ${nt.when}<button class="note-del" data-i="${i}" aria-label="Delete note">✕</button></div>${nt.text}</div>`).join('')
-    : `<p class="note-empty">No notes yet.</p>`;
-  return `<div class="notes"><p class="count">Notes <span class="note-tag">private</span></p>${items}
+  const items = (NOTES[ref]||[]).map((nt,i)=>!nt.book || nt.book===current
+    ? `<div class="note" id="dnote-${i}"><div class="note-meta">${nt.who} · ${nt.when}<button class="note-del" data-i="${i}" aria-label="Delete note">✕</button></div>${nt.text}</div>`
+    : '').join('');
+  return `<div class="notes"><p class="count">Notes <span class="note-tag">private</span></p>${items||'<p class="note-empty">No notes yet.</p>'}
     <div class="note-add"><textarea class="note-input" rows="2" placeholder="Add a note…"></textarea><button class="note-save">Save note</button></div></div>`;
 }
 
@@ -1940,7 +2078,7 @@ function sectionNode(ref){
   const c = el.cloneNode(true);
   c.removeAttribute('id');
   c.classList.remove('route-target');
-  c.querySelectorAll('.n, .sig-inline, .ptag, sup.pf, .proofs, .pf-toggle, .pf-more').forEach(x=>x.remove());
+  c.querySelectorAll('.n, .sig-inline, .bookmark-toggle, .ptag, sup.pf, .proofs, .pf-toggle, .pf-more').forEach(x=>x.remove());
   return c;
 }
 function sectionHTML(ref){
@@ -2317,14 +2455,12 @@ function buildSearch(){
     targetsByRef.get(record.ref).set(key,record);
   });
   Object.entries(NOTES).forEach(([ref,notes])=>{
-    let targets=[...(targetsByRef.get(ref)?.values()||[])];
-    if(!targets.length){
-      const book=/^Q\.\d+$/i.test(ref)?'wsc':/^\d+-\d+/.test(ref)?'bco':'wcf';
-      targets=[_searchRecord(book,ref,{},'Constitutional provision','')];
-    }
-    targets.forEach(target=>notes.forEach((note,noteIndex)=>addPackContent(target.book,ref,'Personal note',note.text||'','notes','My notes',{
-      open:target.open,noteIndex
-    })));
+    const targets=[...(targetsByRef.get(ref)?.values()||[])];
+    notes.forEach((note,noteIndex)=>targets.forEach(target=>{
+      if(!note.book || note.book===target.book){
+        addPackContent(target.book,ref,'Personal note',note.text||'','notes','My notes',{open:target.open,noteIndex});
+      }
+    }));
   });
   return out;
 }
@@ -2457,6 +2593,14 @@ document.body.addEventListener('click', e=>{
     dismissPanel(); return;
   }
   if(e.target.closest('[data-results]')){ readerBack(); return; }
+  const savedLink=e.target.closest('[data-saved-book]');
+  if(savedLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
+    e.preventDefault();
+    const {savedBook:book,savedRef:ref}=savedLink.dataset;
+    const target=provisionTarget(book,ref);
+    if(target) navigatePage(savedPassageRoute(book,target),target);
+    return;
+  }
   const step=e.target.closest('[data-step]');
   if(step){
     palGo(palSel+Number(step.dataset.step));
@@ -2489,7 +2633,7 @@ document.body.addEventListener('click', e=>{
     const target={...cur.o,anchor:ja.dataset.anchor};
     navigatePage(passageRoute(current,target),target); return;
   }
-  const ns = e.target.closest('.note-save'); if(ns){ const ta=document.querySelector('#drawer .note-input'); const v=ta&&ta.value.trim(); if(v){ (NOTES[drawerRef]=NOTES[drawerRef]||[]).push({who:"You", when:noteDate(), text:v}); saveNotes(); SEARCH=null; } dTab='notes'; renderDrawer(); return; }
+  const ns = e.target.closest('.note-save'); if(ns){ const ta=document.querySelector('#drawer .note-input'); const v=ta&&ta.value.trim(); if(v){ (NOTES[drawerRef]=NOTES[drawerRef]||[]).push({book:current, who:"You", when:noteDate(), text:v}); saveNotes(); SEARCH=null; } dTab='notes'; renderDrawer(); return; }
   const nd = e.target.closest('.note-del'); if(nd){ const i=+nd.dataset.i; if(NOTES[drawerRef]){ NOTES[drawerRef].splice(i,1); if(!NOTES[drawerRef].length) delete NOTES[drawerRef]; } saveNotes(); SEARCH=null; dTab='notes'; renderDrawer(); return; }
   const cb = e.target.closest('.csub'); if(cb){ dCommSel=+cb.dataset.csub; renderDrawer(); return; }
   const dt = e.target.closest('.dtab'); if(dt){ dTab=dt.dataset.tab; renderDrawer(); return; }
@@ -2499,8 +2643,8 @@ document.body.addEventListener('click', e=>{
   const vr = e.target.closest('.vref'); if(vr){ toggleVref(vr); return; }
   const va = e.target.closest('.vall'); if(va){ const view=va.closest('.proofs-view'); const open=va.getAttribute('aria-pressed')!=='true'; view.querySelectorAll('.vref').forEach(a=>a.classList.toggle('open',open)); rebuildVerses(view); return; }
   if(e.target.closest('.home-jump')){ openPal(); return; }
-  const mm = e.target.closest('.mm-item'); if(mm){ if(mm.hasAttribute('data-home')) navigatePage(''); else if(mm.hasAttribute('data-install')){ dismissPanel(); promptInstall(); } else if(mm.hasAttribute('data-import')) openPanel('packs'); else if(mm.hasAttribute('data-about')) navigatePage('about'); else if(mm.hasAttribute('data-share')){ dismissPanel(); shareApp(); } else navigatePage(mm.dataset.book); return; }
-  const bn = e.target.closest('.bn'); if(bn){ const a=bn.dataset.bn; if(a==='library') navigatePage(''); else if(a==='search') openPal(); else navigatePage(current==='bco-subject-index'?'bco':current==='incorporation'?'':current); return; }
+  const mm = e.target.closest('.mm-item'); if(mm){ if(mm.hasAttribute('data-home')) navigatePage(''); else if(mm.hasAttribute('data-saved')) navigatePage(SAVED_ROUTE); else if(mm.hasAttribute('data-install')){ dismissPanel(); promptInstall(); } else if(mm.hasAttribute('data-import')) openPanel('packs'); else if(mm.hasAttribute('data-about')) navigatePage('about'); else if(mm.hasAttribute('data-share')){ dismissPanel(); shareApp(); } else navigatePage(mm.dataset.book); return; }
+  const bn = e.target.closest('.bn'); if(bn){ const a=bn.dataset.bn; if(a==='library') navigatePage(''); else if(a==='search') openPal(); else if(a==='saved') navigatePage(SAVED_ROUTE); else navigatePage(current==='bco-subject-index'?'bco':current==='incorporation'?'':current); return; }
   const about = e.target.closest('[data-about]'); if(about){ navigatePage('about'); return; }
   const home = e.target.closest('[data-home]'); if(home){ navigatePage(''); return; }
   const bookLink = e.target.closest('.rail-back,.read-back,.entry,.hentry'); if(bookLink){ navigatePage(bookLink.dataset.book); return; }
@@ -2508,6 +2652,7 @@ document.body.addEventListener('click', e=>{
   const pg = e.target.closest('.pgnav'); if(pg){ pg.hasAttribute('data-contents') ? navigatePage(pg.dataset.book) : openFromEl(pg); return; }
   const den = e.target.closest('.density button'); if(den){ document.getElementById('doc').className='doc cat-'+den.dataset.density; document.querySelectorAll('.density button').forEach(b=>b.setAttribute('aria-pressed', b===den)); return; }
   const sig = e.target.closest('.sig, .sig-inline'); if(sig){ openDrawer(sig.dataset.ref); return; }
+  const bookmark=e.target.closest('.bookmark-toggle'); if(bookmark){ toggleBookmark(bookmark); return; }
   const fn = e.target.closest('.fnref'); if(fn){ const pv=fn.closest('.prov[id]'); if(pv){ openDrawer(pv.id.slice(2)); dTab='fn'; dFnSel=parseInt(fn.textContent,10)||null; renderDrawer(); } return; }
   const n = e.target.closest('.n'); if(n){ openDrawer(n.dataset.ref); return; }
   const pf = e.target.closest('.pf-toggle'); if(pf){ pf.nextElementSibling.classList.toggle('open'); return; }

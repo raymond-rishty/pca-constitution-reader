@@ -51,6 +51,10 @@
         "text"
       ],
       "properties": {
+        "book": {
+          "type": "string",
+          "minLength": 1
+        },
         "who": {
           "type": "string"
         },
@@ -78,6 +82,9 @@
           "properties": {
             "kind": {
               "const": "notes"
+            },
+            "exported": {
+              "type": "string"
             },
             "entries": {
               "type": "object",
