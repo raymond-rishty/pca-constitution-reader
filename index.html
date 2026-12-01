@@ -750,7 +750,7 @@ const BCO_PARTS = [
   {key:"rod", name:"Rules of Discipline", range:"Chapters 27–46",
     chapters:[[27,"The Nature of Discipline"],[31,"Process: Its Nature and Parties","31"],[34,"Cases Without Process"],[42,"References & Appeals"]]},
   {key:"dow", name:"Directory for the Worship of God", range:"Chapters 47–63",
-    note:"Mixed authority: most chapters are an approved guide (not binding); some are constitutional. The Preface draws the line.",
+    note:"Mixed authority: most chapters are an approved guide (not binding); some are constitutional. The Directory’s introductory statement lists the binding provisions.",
     chapters:[[47,"The Principles of Worship"],[51,"The Sanctification of the Lord's Day","51"],[56,"The Administration of Baptism"],[58,"The Lord's Supper"]]},
 ];
 
@@ -948,7 +948,7 @@ const CURATED = {
     ]},
   "bco:dow:51":{kicker:"Book of Church Order · Directory for the Worship of God", title:"Chapter 51",
     subtitle:"The Sanctification of the Lord's Day",
-    advisoryNote:`The Directory for the Worship of God is <b>mixed in authority</b>. Most of it is an approved guide — the mind of the Church, but not binding. Certain chapters (e.g. on the sacraments) are <b>constitutional and have the force of law</b>. Each provision is marked; the precise line is drawn by the BCO Preface.`,
+    advisoryNote:`The Directory for the Worship of God is <b>mixed in authority</b>. Most of it is an approved guide — the mind of the Church, but not binding. Certain chapters (e.g. on the sacraments) are <b>constitutional and have the force of law</b>. Each provision is marked; the Directory’s introductory statement identifies the binding provisions.`,
     railSub:["51-1","51-2","51-3"],
     provs:[
       {ref:"51-1", con:false, body:`It is the duty of every person to remember the Lord's Day and to prepare for it. ${LOREM}`},
@@ -1050,7 +1050,7 @@ function buildChapter(book, o){
     const subtitle=bc&&isNumbered?bc.title:"";
     if(bc && bc.vacated) return {kicker, title, subtitle, railSub:[], provs:[{ref:null,body:"This chapter has been vacated."}]};
     if(bc) return {kicker, title, subtitle,
-      railSub:(bc.sections||[]).filter(s=>!s.prose).map(s=>s.ref).filter(Boolean),   // skip number-less prose (e.g. an essay appendix)
+      railSub:(bc.sections||[]).filter(s=>!s.prose||book==='bco-subject-index').map(s=>s.ref).filter(Boolean),
       provs:(bc.sections||[]).map(s=>({ref:s.ref, body:s.body, blocks:s.blocks, prose:s.prose, con:!!s.binding}))};
   }
   // bco — active edition (English, Spanish, or Korean)
@@ -1058,7 +1058,9 @@ function buildChapter(book, o){
     const bc = BCO_DATA[o.ch];
     const PN = BCO_EDITION.component.parts?.[bc.part] || {fog:"Form of Government", rod:"Rules of Discipline", dow:"Directory for the Worship of God"}[bc.part];
     const isChapter = !!PN;
-    const kicker = isChapter ? "Book of Church Order · "+PN : (bc.part==='appx' ? "Book of Church Order · Appendices" : "Book of Church Order");
+    const status = bc.part==='dow' ? 'Mixed authority' : 'Constitutional';
+    const kicker = isChapter ? `Book of Church Order · ${PN} · ${status}`
+      : bc.part==='appx' ? 'Book of Church Order · Supplementary appendices' : 'Book of Church Order';
     const title = isChapter ? "Chapter "+o.ch : bc.title;
     const subtitle = isChapter ? bc.title : "";
     if(bc.vacated) return {kicker, title, subtitle, railSub:[], provs:[{ref:null, body:BCO_EDITION.component.vacatedText||"This chapter has been vacated."}]};
@@ -1280,6 +1282,8 @@ function pagedRoute(book, rest){
     const match = /^(\d+)(?:-(\d+))?(?:\.[A-Za-z0-9]+|\([A-Za-z0-9]+\))?$/i.exec(rest);
     return {ch: match ? String(Number(match[1])) : rest, anchor: match && match[2] ? String(Number(match[1]))+'-'+String(Number(match[2])) : undefined};
   }
+  const principle = /^PP-([1-8])$/i.exec(rest);
+  if(principle) return {ch:'pref-2',anchor:'PP-'+principle[1]};
   const match = /^(\d+)-(\d+)(?:\.[A-Za-z]|\([A-Za-z]\))?$/i.exec(rest);
   if(!match) return {ch:rest};
   const chapter = String(Number(match[1]));
@@ -1414,7 +1418,10 @@ function showComponent(book){
       const ids = window.BCO_ORDER.filter(id=>BCO_DATA[id].part===key);
       if(!ids.length) return '';
       const numbered = key==='fog'||key==='rod'||key==='dow';
-      const range = numbered ? `<p class="prange">Chapters ${ids[0]}–${ids[ids.length-1]}${key==='dow'?' · mixed authority (binding sections marked)':''}</p>` : '';
+      const status = {fog:'Constitutional', rod:'Constitutional',
+        dow:'Mixed authority · binding provisions marked', appx:'Supplementary forms and guidance'}[key];
+      const range = numbered ? `<p class="prange">Chapters ${ids[0]}–${ids.at(-1)} · ${status}</p>`
+        : status ? `<p class="prange">${status}</p>` : '';
       return `<div class="part-block"><h3>${label}</h3>${range}
         <ol class="toc one">${ids.map(id=>{ const bc=BCO_DATA[id];
           return `<li><a data-book="bco" data-ch="${id}"><span class="tn">${numbered?id:''}</span><span class="tt">${bc.title||'(Vacated)'}</span>${bc.vacated?'<span class="sample">vacated</span>':''}</a></li>`;
@@ -1451,6 +1458,7 @@ function showComponent(book){
       : c.mode==='scroll'
       ? 'Design prototype — placeholder text. The catechism opens as one long-scrolling page; every question is individually anchored and deep-linkable.'
       : 'Design prototype — text is placeholder and the chapter list is illustrative. The chapter marked “sample” opens a live reading view.'}</p>
+    ${book==='bco'&&BCO_EDITION.lang==='en'&&ENGLISH_BCO_EDITION?`<p class="comp-note">${englishBcoEditionLine()} · <a href="${esc(ENGLISH_BCO_EDITION.source)}">Official PCA edition (PDF)</a></p>`:''}
     ${officialSupplements.has(book)?`<p class="comp-note"><a href="${esc(officialSupplements.get(book).notice.slice('Official PCA source: '.length))}">Official PCA source</a></p>`:''}
     ${book==='bco'&&BCO_EDITION.notice?`<div class="advisory-note"><strong>${BCO_EDITION.component.noticeLabel||'Edition note'}:</strong> ${BCO_EDITION.notice}</div>`:''}
   </div>`;
@@ -1786,10 +1794,11 @@ function showChapter(book, o){
   const contentsBook = isBcoIndex ? 'bco' : isCertificate ? '' : book;
   const contentsName = isBcoIndex ? 'BCO contents' : isCertificate ? 'The PCA Constitution' : c.name;
   const railContentsName = isCertificate ? contentsName : COMPONENTS[contentsBook].abbr+' contents';
-  const sourceUrl = directRead ? officialSupplements.get(book)?.notice.slice('Official PCA source: '.length) : '';
+  const sourceUrl = officialSupplements.get(book)?.notice.slice('Official PCA source: '.length);
   // rail
   let rail = `<a class="rail-back" data-book="${contentsBook}">‹ ${railContentsName}</a><p class="crumb">${ch.title}</p>`;
-  if(ch.railSub && ch.railSub.length) rail += `<ol class="sub">` + ch.railSub.map(r=>`<li><a class="jump" data-anchor="${r}">${provisionLabel(book,r)}</a></li>`).join('') + `</ol>`;
+  const indexHeadings = isBcoIndex ? new Map(ch.provs.map(p=>[p.ref,_plain(p.blocks?.[0]?.[2]||p.ref)])) : null;
+  if(ch.railSub && ch.railSub.length) rail += `<ol class="sub">` + ch.railSub.map(r=>`<li><a class="jump" data-anchor="${r}">${indexHeadings?esc(indexHeadings.get(r)):provisionLabel(book,r)}</a></li>`).join('') + `</ol>`;
   document.getElementById('rail').innerHTML = rail;
   // doc
   let doc = `<a class="read-back" data-book="${contentsBook}">‹ ${contentsName}</a>`
@@ -1815,8 +1824,23 @@ function showChapter(book, o){
     if(ch.q){
       doc += `<div class="prov q" id="p-${p.ref}"><span class="body"><a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${p.ref}</a>${inline}${tag} ${p.q}</span><span class="ans">${p.body}</span></div>`;
     } else if(p.blocks){
-      const head = `<a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${label}.</a>${inline}${tag}`;
-      doc += `<div class="prov${p.con===true?' binding':''}" id="p-${p.ref}"><div class="body">${renderBlocks(p.blocks, head)}</div></div>`;
+      let printedLabel = label+'.', blocks = p.blocks;
+      if(book==='incorporation' && blocks[0]?.[0]==='p' && blocks[0][2].startsWith(printedLabel+' ')){
+        blocks = [['p',0,blocks[0][2].slice(printedLabel.length).trimStart()],...blocks.slice(1)];
+      }
+      if(book==='corporate-bylaws'){
+        const [first,...rest] = blocks;
+        const match = first?.[0]==='p' && /^(Section \d+\.)\s+(.*)$/.exec(first[2]);
+        if(match){
+          printedLabel = match[1];
+          blocks = [['p',0,match[2]],...rest];
+        } else if(first?.[0]==='i'){
+          printedLabel = first[2];
+          blocks = [['p',0,first[3]],...rest];
+        }
+      }
+      const head = `<a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${printedLabel}</a>${inline}${tag}`;
+      doc += `<div class="prov${p.con===true?' binding':''}" id="p-${p.ref}"><div class="body">${renderBlocks(blocks, head)}</div></div>`;
     } else {
       doc += `<div class="prov${p.con===true?' binding':''}" id="p-${p.ref}"><span class="body"><a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${label}.</a>${inline}${tag} ${p.body}</span></div>`;
     }
@@ -1891,8 +1915,6 @@ function openFromEl(el){
 }
 
 /* ───────────── drawer (provision dossier) ───────────── */
-// authority for DfW provisions (binding = constitutional; advisory = not binding)
-const AUTH = {"51-1":"advisory","51-2":"advisory","51-3":"binding","58-4":"binding"};
 const TYPE_META = {case:["t-case","Judicial cases"], ov:["t-ov","Overtures"], inq:["t-inq","Inquiries"], ccb:["t-ccb","CCB advice"], rpr:["t-rpr","RPR exceptions"], pp:["t-pp","Study reports"]};
 function histogram(rows){
   const dec={}; rows.forEach(r=>{ if(!r.yr) return; const d=Math.floor(r.yr/10)*10; dec[d]=(dec[d]||0)+1; });
@@ -2078,7 +2100,9 @@ function renderDrawer(packLabel){
   document.getElementById('dEyebrow').textContent = COMPONENTS[current].name;
   document.getElementById('dRef').textContent = refLabel;
   document.getElementById('dQuote').textContent = '';
-  const auth = AUTH[ref];
+  const chapter = current==='bco' && BCO_DATA?.[cur.o?.ch];
+  const section = chapter?.sections?.find(s=>s.ref===ref);
+  const auth = chapter?.part==='dow' && section ? (section.binding?'binding':'advisory') : '';
   document.getElementById('dMeta').innerHTML =
     (auth ? `<span class="auth-pill ${auth}">${auth==='binding'?'Binding · constitutional':'Advisory'}</span>` : '')
     + `<button class="copy-cite" data-cite="${refLabel}">⧉ Copy citation</button>`
@@ -2232,8 +2256,20 @@ function _searchRecord(book,ref,open,title,text,noDrawer=false,metadata={}){
   if(book==='wcf') aliases.push(`Confession ${ref}`);
   if(book==='wlc') aliases.push(`Larger Catechism Q ${bare}`,`Larger Q ${bare}`);
   if(book==='wsc') aliases.push(`Shorter Catechism Q ${bare}`,`Shorter Q ${bare}`);
-  if(book==='bco') aliases.push(`Book of Church Order ${ref}`);
-  return {book,ref,reference:`${label} ${provisionLabel(book,ref)}`,aliases,open,title:title||'',text:text||'',sub:title||'',txt:text||'',noDrawer,...metadata};
+  let reference = `${label} ${ref}`;
+  if(book==='bco'){
+    aliases.push(`Book of Church Order ${ref}`);
+    const principle = /^PP-(\d+)$/.exec(ref);
+    if(principle) aliases.push(`BCO Preface II-${principle[1]}`,`BCO Preliminary Principles ${principle[1]}`);
+  }
+  if(book==='naparc'){
+    const provision = /^(Comity|Transfer)\.(\d+)$/.exec(ref);
+    if(provision){
+      reference = `NAPARC ${provision[1]} ${provision[2]}`;
+      aliases.push(`NAPARC ${provision[2]}`);
+    }
+  }
+  return {book,ref,reference,aliases,open,title:title||'',text:text||'',sub:title||'',txt:text||'',noDrawer,...metadata};
 }
 function buildSearch(){
   const out=[];
@@ -2253,7 +2289,9 @@ function buildSearch(){
       (ch.sections||[]).forEach(s=>{
         const text=s.body||((s.blocks||[]).map(b=>b[0]==='i'?`${b[2]} ${b[3]}`:b[2]).join(' '));
         const prose = !!s.prose && officialSupplements.has(k);
-        out.push(_searchRecord(k,s.ref||id,prose?{ch:id,anchor:s.ref}:{ch:id},ch.title||'',_plain(text),prose));
+        const record = _searchRecord(k,s.ref||id,prose?{ch:id,anchor:s.ref}:{ch:id},ch.title||'',_plain(text),prose);
+        if(officialSupplements.has(k)) record.aliases.push(`${bp.component.name} ${record.ref}`);
+        out.push(record);
       });
     });
     Object.entries(bp.commentary||{}).forEach(([ref,content])=>addPackContent(k,ref,'Bundled commentary',content,'commentary',bp.commentaryLabel||'Commentary'));

@@ -18,6 +18,7 @@ window.BUNDLED_PACKS.push({
     "meta": "20 articles · With revisions adopted through the 53rd General Assembly (2026) · supplementary PCA material"
   },
   "order": [
+    "preface",
     "1",
     "2",
     "3",
@@ -40,6 +41,22 @@ window.BUNDLED_PACKS.push({
     "20"
   ],
   "chapters": {
+    "preface": {
+      "title": "Prefatory Statement",
+      "sections": [
+        {
+          "ref": "Prefatory Statement",
+          "prose": true,
+          "blocks": [
+            [
+              "p",
+              0,
+              "In keeping with the concept that the Bylaws are designed for the conduct of Presbyterian Church in America (A Corporation) in regard to civil matters, the Rules of Assembly Operations (RAO) is designed to serve the General Assembly itself as an ecclesiastical organization. Therefore, care should be taken that these Rules contain only that which is essential for the biblical and efficient operation of the General Assembly ecclesiastically."
+            ]
+          ]
+        }
+      ]
+    },
     "1": {
       "title": "Organization of a General Assembly’s Meeting",
       "sections": [
@@ -3741,7 +3758,7 @@ window.BUNDLED_PACKS.push({
       ]
     },
     "20": {
-      "title": "Amendment or Suspension of Rules",
+      "title": "Article XX. Amendment or Suspension of Rules",
       "sections": [
         {
           "ref": "20",

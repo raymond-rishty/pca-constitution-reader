@@ -56,9 +56,18 @@ def manual(modules):
         if match:
             number = match[1]
             title = text(module.xpath("./h4")[0])
-            chapters[number] = chapter(title, module.xpath("./p|./ol|./ul|./h5|./h6"),
-                                       rf"({number}\.\d+)\.?(?=\s|[A-Z]|$)")
+            rows = module.xpath("./p|./ol|./ul|./h5|./h6")
+            if number == "20":
+                vows = next(i for i, row in enumerate(rows) if text(row).upper() == "MEMBER VOWS")
+                heading_start = vows
+                if vows and text(rows[vows - 1]).upper() == "STANDING JUDICIAL COMMISSION":
+                    heading_start -= 1
+                member_vows = chapter("Member Vows", rows[vows + 1:], r"(?!)")
+                member_vows["title"] = "Standing Judicial Commission Member Vows"
+                rows = rows[:heading_start]
+            chapters[number] = chapter(title, rows, rf"({number}\.\d+)\.?(?=\s|[A-Z]|$)")
     assert list(chapters)[1:] == [str(n) for n in range(1, 21)]
+    chapters["member-vows"] = member_vows
     return chapters
 
 
