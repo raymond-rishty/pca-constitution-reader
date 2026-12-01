@@ -56,9 +56,9 @@ Notes packs merge user-authored notes into the reader.
 
 `entries` is an object keyed by provision reference. Each value is an array of note objects.
 
-The reader uses `text` as the note contents. `who` and `when` are display metadata and should be strings when supplied.
+The reader uses `text` as the note contents. `who` and `when` are display metadata and should be strings when supplied. The optional `book` field is the document key, such as `wsc` or `wlc`. The reader includes it when you write a note so matching references in different documents can have separate notes. Older files can omit it. If a legacy reference matches several documents, Saved shows the note under each matching document.
 
-Import is non-destructive. Existing notes remain in place, and imported notes are de-duplicated by exact `text` value within each provision.
+Import merges notes and de-duplicates by exact `text` within each document and reference. Notes without a document key are de-duplicated by exact `text` within each legacy reference.
 
 ## Commentary packs
 
