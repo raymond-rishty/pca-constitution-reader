@@ -118,6 +118,10 @@ class BuildCitationsTests(unittest.TestCase):
         self.assertEqual(payload["bco|11-4"], 1)
         self.assertNotIn("bco|PP-174", payload)
         self.assertIn("RE J. Lance Acree", bco_rows)
+        self.assertIn(
+            '"relationship_id":"bco:43-1--case:cases/ga50_2023__stub_2021-07.md"', bco_rows
+        )
+        self.assertNotIn('"relationship_id"', wlc_rows)
         self.assertIn('"scope":"candidate"', scope_rows)
         self.assertIn('"scope":"contextual"', scope_rows)
         self.assertIn('"t":"ccb"', scope_rows)
