@@ -248,8 +248,6 @@ def main():
                                         key=lambda scope: scope_order.get(scope, 9))
             for field in ("relationship_kinds", "evidence_bases", "match_methods", "match_confidences"):
                 previous[field] = sorted(set(previous.get(field, [])) | set(entry.get(field, [])))
-            if entry.get("relationship_id"):
-                previous.setdefault("relationship_id", entry["relationship_id"])
             if scope_order.get(entry.get("scope"), 9) < scope_order.get(previous.get("scope"), 9):
                 for field in ("scope", "url", "relationship_kind", "evidence_basis", "match_method", "match_confidence"):
                     previous[field] = entry.get(field)
@@ -312,14 +310,7 @@ def main():
             if comp == "bco" and MATCH_CONFIDENCE_RANK.get(match_confidence, -1) < MATCH_CONFIDENCE_RANK[BCO_MATCH_CONFIDENCE_THRESHOLD]:
                 continue
             kept_provstrings.add(provision)
-            # Preserve canonical BCO relationship IDs without using a URL,
-            # fallback ID, or similarly named provision as a pack target.
-            relationship_id = str(row.get("relationship_id") or "")
-            prefix = f"bco:{ref.lower()}--"
-            if comp == "bco" and row.get("record_id") and relationship_id == prefix + record_id:
-                add(comp, ref, {**entry, "relationship_id": relationship_id}, record_id)
-            else:
-                add(comp, ref, entry, record_id)
+            add(comp, ref, entry, record_id)
 
     if not table:
         raise ValueError(
