@@ -1,6 +1,6 @@
 # Content pack format
 
-The Constitution Reader can import portable JSON **content packs**. Packs let the reader store notes, attach commentary to an existing corpus, or add an entire paged document such as presbytery rules, bylaws, or supplementary PCA material.
+The Constitution Reader can import portable JSON **content packs**. Packs let the reader store notes, attach commentary to an existing corpus, add Minutes links to existing BCO citations, or add an entire paged document such as presbytery rules, bylaws, or supplementary PCA material.
 
 This document describes the format currently consumed by the reader. The format identifier is:
 
@@ -11,7 +11,7 @@ This document describes the format currently consumed by the reader. The format 
 }
 ```
 
-The importer accepts version 1 `pca-constitution-pack` files and PCA BCO edition snapshots in the `pca-reader-bco-edition` format. Content packs remain the interchange format for notes, commentary, and custom books; BCO snapshots are converted into a local custom book during import.
+The importer accepts version 1 `pca-constitution-pack` files and PCA BCO edition snapshots in the `pca-reader-bco-edition` format. Content packs remain the interchange format for notes, commentary, Minutes links, and custom books; BCO snapshots are converted into a local custom book during import.
 
 
 A machine-checkable companion is available at [`schemas/content-pack-v1.schema.json`](../schemas/content-pack-v1.schema.json). For LLM or automated conversion workflows, use this document for semantic guidance and validate the resulting JSON against the schema. A compact canonical example is available at [`examples/book-pack.json`](../examples/book-pack.json).
@@ -24,7 +24,7 @@ All packs are JSON objects.
 | --- | --- | --- |
 | `format` | yes | Must be `"pca-constitution-pack"`. |
 | `version` | yes for v1 producers | Use `1`. |
-| `kind` | yes | `"notes"`, `"commentary"`, or `"book"`. |
+| `kind` | yes | `"notes"`, `"commentary"`, `"minutes-links"`, or `"book"`. |
 | `label` | recommended | Human-readable pack name. |
 | `notice` | optional | Short status/source/copyright note shown in the pack manager for bundled packs. |
 
@@ -123,6 +123,12 @@ Use `links` to add clickable external resources. Each link has a plain-text `lab
 For chapter-level BCO commentary, key an entry by its chapter ID, such as `pref-1` or `44`. These entries appear beneath the chapter heading. Entries keyed by a provision such as `PP-1` or `31-2` appear in the provision's Commentary tab.
 
 Re-importing a commentary pack with the same `label` replaces the prior pack of that name.
+
+## Minutes-link packs
+
+These optional packs add pinpoint links under existing rows in a BCO provision's **Citations** tab. They do not add records, rank them, or change their original links or dispositions. From **Import & notes**, import the [GA34 Overture 17 example](../examples/ga34-o17-minutes-links.json), then open Citations for BCO 21-4. Remove the pack in **Import & notes** to hide its links.
+
+Use `kind: "minutes-links"`, a stable lowercase hyphenated `id`, a display `label`, and `entries` keyed by the exact `relationships[].id` from the [GA provision API](https://github.com/raymond-rishty/pca-ga/blob/main/docs/provision-catalogue-api.md). Do not key entries by a GA record ID alone, a title, or a URL. Each entry is an array of plain-text `label` and HTTPS `url` pairs. Use the printed page in the label and the PDF viewer's page number in the URL fragment. Re-importing the same pack ID replaces the pack; unmatched entries are not shown until a matching citation is available.
 
 ## Book packs
 
@@ -278,10 +284,11 @@ Section bodies, block text, notes, commentary, and metadata are rendered by the 
 
 ## Persistence and replacement behavior
 
-Imported notes, commentaries, and books are stored in browser `localStorage`.
+Imported notes, commentaries, Minutes-link packs, and books are stored in browser `localStorage`.
 
 - Notes merge into existing notes.
 - A commentary with the same `label` replaces that commentary pack.
+- A Minutes-link pack with the same `id` replaces that pack.
 - A book with the same `component.key` replaces that book pack.
 - Removing a pack from the pack manager removes the locally stored copy; it does not alter a source JSON file.
 
@@ -306,7 +313,7 @@ The bundled Rules of Assembly Operations pack in `content/rao.js` is the canonic
 
 The current importer intentionally remains permissive:
 
-- content packs: `format === "pca-constitution-pack"`; supported `kind` is `notes`, `commentary`, or `book`; book packs require `component.key`;
+- content packs: `format === "pca-constitution-pack"`; supported `kind` is `notes`, `commentary`, `minutes-links`, or `book`; Minutes-link packs validate version, IDs, entries, and HTTPS links; book packs require `component.key`;
 - BCO edition snapshots: `format === "pca-reader-bco-edition"`, `version === 1`, an integer `edition`, a nonempty unique `order`, and an entry for each ordered chapter.
 
 Neither import path performs full JSON Schema validation or validates provision-reference syntax. Content-pack imports do not verify that every `order` entry has a corresponding chapter; the BCO snapshot path checks that its ordered entries exist. Producers should follow their documented structure even where the current reader is more forgiving.
