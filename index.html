@@ -368,9 +368,6 @@
   .cgrp-h{display:flex; align-items:center; gap:9px; margin:0 0 4px}
   .cgrp-h .cgrp-n{color:var(--muted); font-family:var(--sans); font-size:.74rem; font-variant-numeric:tabular-nums}
   .cgrp-h .tag{font-size:.66rem; font-weight:600; text-transform:uppercase; letter-spacing:.03em; padding:2px 8px; border-radius:2px}
-  .minutes-links{margin:0 0 8px 3.1em; font-family:var(--sans); font-size:.78rem; line-height:1.55; overflow-wrap:anywhere}
-  .minutes-links .pack-sub{display:block}
-  .minutes-links a{display:block; color:var(--navy)}
   .cite{display:flex; gap:8px; align-items:baseline; text-decoration:none; color:var(--ink-soft); font-size:.86rem; padding:7px 0; border-top:1px solid var(--line); line-height:1.45}
   .cite .sp-chip{font-family:var(--sans); font-size:.66rem; font-weight:700; letter-spacing:.02em; color:var(--accent-ink); background:var(--accent-soft); border-radius:2px; padding:1px 5px; margin-right:6px; white-space:nowrap}
   .cite:first-of-type{border-top:none}
@@ -820,53 +817,7 @@ const NOTES = {
 window.BCO_COMMENTARIES = window.BCO_COMMENTARIES || [];   // [{label, entries}] — multiple commentary packs (Smith, Ramsay, …)
 const PACK_FORMAT = "pca-constitution-pack";
 const BCO_EDITION_FORMAT = "pca-reader-bco-edition";
-const MINUTES_LINK_PACKS = new Map();
-const MINUTES_LINK_STORAGE = "pcacon.minutesLinkPacks";
-function normalizeMinutesLinkPack(obj){
-  if(obj?.format!==PACK_FORMAT || obj.version!==1 || obj.kind!=="minutes-links"
-    || typeof obj.id!=="string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(obj.id)
-    || typeof obj.label!=="string" || !obj.label.trim()
-    || !obj.entries || typeof obj.entries!=="object" || Array.isArray(obj.entries)
-    || !Object.keys(obj.entries).length) throw new Error("Invalid Minutes-link pack.");
-  const entries=Object.create(null);
-  for(const [id, links] of Object.entries(obj.entries)){
-    if(!/^bco:(?:[0-9]+-[0-9]+|pp-[0-9]+)--\S+$/.test(id) || !Array.isArray(links) || !links.length)
-      throw new Error("Minutes links must target a BCO relationship ID.");
-    const byUrl=new Map();
-    for(const link of links){
-      const label=typeof link?.label==="string" ? link.label.trim() : "";
-      let url;
-      try{ if(typeof link?.url==="string" && /^https:\/\//i.test(link.url)) url=new URL(link.url); }catch(e){}
-      if(!label || url?.protocol!=="https:" || url.username || url.password)
-        throw new Error("Each Minutes link needs a label and an HTTPS URL without credentials.");
-      if(!byUrl.has(url.href)) byUrl.set(url.href,{label,url:url.href});
-    }
-    entries[id]=[...byUrl.values()];
-  }
-  return {format:PACK_FORMAT, version:1, kind:"minutes-links", id:obj.id, label:obj.label.trim(), entries};
-}
-function saveMinutesLinkPacks(){
-  localStorage.setItem(MINUTES_LINK_STORAGE,JSON.stringify([...MINUTES_LINK_PACKS.values()]));
-}
-function minutesLinksHtml(relationshipId){
-  if(!relationshipId) return "";
-  let result="";
-  for(const pack of MINUTES_LINK_PACKS.values()){
-    const links=pack.entries[relationshipId];
-    if(!links) continue;
-    result+=`<div class="minutes-links"><span class="pack-sub">${esc(pack.label)}</span>`
-      + links.map(({label,url})=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)} ↗</a>`).join("")
-      +"</div>";
-  }
-  return result;
-}
 (function restore(){                                   // durable when served; file:// may not persist (export files cover that)
-  try{
-    const saved=JSON.parse(localStorage.getItem(MINUTES_LINK_STORAGE)||"[]");
-    if(Array.isArray(saved)) for(const obj of saved){
-      try{ const pack=normalizeMinutesLinkPack(obj); MINUTES_LINK_PACKS.set(pack.id,pack); }catch(e){}
-    }
-  }catch(e){}
   try{ const n=localStorage.getItem("pcacon.notes"); if(n){ const o=JSON.parse(n); Object.keys(NOTES).forEach(k=>delete NOTES[k]); Object.assign(NOTES, o); } }catch(e){}
   try{
     const cs=localStorage.getItem("pcacon.commentaries");
@@ -948,18 +899,6 @@ function bcoEditionToBookPack(edition){
 function importPack(obj){
   if(obj && obj.format===BCO_EDITION_FORMAT) obj=bcoEditionToBookPack(obj);
   if(!obj || obj.format!==PACK_FORMAT) throw new Error("Not a PCA Constitution pack file.");
-  if(obj.kind==="minutes-links"){
-    const pack=normalizeMinutesLinkPack(obj);
-    const previous=MINUTES_LINK_PACKS.get(pack.id);
-    MINUTES_LINK_PACKS.set(pack.id,pack);
-    try{ saveMinutesLinkPacks(); }
-    catch(err){
-      if(previous) MINUTES_LINK_PACKS.set(pack.id,previous);
-      else MINUTES_LINK_PACKS.delete(pack.id);
-      throw err;
-    }
-    return {kind:obj.kind,n:Object.keys(pack.entries).length};
-  }
   const entries=obj.entries||{}, n=Object.keys(entries).length+(Array.isArray(obj.sections)?obj.sections.length:0);
   if(obj.kind==="notes"){                              // merge (non-destructive), dedup by text
     for(const ref in entries){ const have=NOTES[ref]||(NOTES[ref]=[]); const seen=new Set(have.map(x=>x.text)); (entries[ref]||[]).forEach(x=>{ if(!seen.has(x.text)) have.push(x); }); }
@@ -2220,7 +2159,7 @@ function renderDrawer(packLabel){
         const [cls,label]=TYPE_META[t];
         const trows=rows.filter(r=>r.t===t).sort((a,b)=>dSort==='desc'?(b.yr||0)-(a.yr||0):(a.yr||0)-(b.yr||0));
         body += `<div class="cgrp"><p class="cgrp-h"><span class="tag ${cls}">${label}</span><span class="cgrp-n">${counts[t]}</span></p>`
-          + trows.map(r=>`<a class="cite" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="yr">${r.yr||''}</span><span class="ctxt">${current==='bco'?spChip(ref,r.ttl):''}${esc(r.ttl)}${r.disp?`<span class="out">· ${esc(r.disp)}</span>`:''}</span><span class="arr">↗</span></a>` + minutesLinksHtml(r.relationship_id)).join('') + `</div>`;
+          + trows.map(r=>`<a class="cite" href="${esc(r.url)}" target="_blank" rel="noopener"><span class="yr">${r.yr||''}</span><span class="ctxt">${current==='bco'?spChip(ref,r.ttl):''}${esc(r.ttl)}${r.disp?`<span class="out">· ${esc(r.disp)}</span>`:''}</span><span class="arr">↗</span></a>`).join('') + `</div>`;
       });
       body += gaBrowse;
     }
@@ -2624,7 +2563,6 @@ function renderPacks(){
   const bookSecs = p => Object.values(p.chapters||{}).reduce((a,c)=>a+((c.sections||[]).length),0);
   document.getElementById('packsBody').innerHTML =
       `<div class="pack-row"><div><b>My notes</b><span class="pack-sub">${nc} note${nc!==1?'s':''} · stored on this device</span></div><button class="pack-btn" data-act="export-notes"${nc?'':' disabled'}>Export…</button></div>`
-    + [...MINUTES_LINK_PACKS.values()].map(p=>`<div class="pack-row"><div><b>${esc(p.label)}</b><span class="pack-sub">Minutes links · ${Object.keys(p.entries).length} citations</span></div><button class="pack-btn" data-act="rm-minutes-links" data-key="${esc(p.id)}">Remove</button></div>`).join('')
     + window.BCO_COMMENTARIES.map((c,i)=>`<div class="pack-row"><div><b>${c.label}</b><span class="pack-sub">Commentary · ${Object.keys(c.entries||{}).length+(c.sections||[]).length} sections</span></div><button class="pack-btn" data-act="rm-comm" data-i="${i}">Remove</button></div>`).join('')
     + window.BOOK_PACKS.filter(b=>!officialSupplements.has(b.component.key)).map(b=>`<div class="pack-row"><div><b>${b.component.name}</b><span class="pack-sub">Book · ${bookSecs(b)} sections</span></div><button class="pack-btn" data-act="rm-book" data-key="${b.component.key}">Remove</button></div>`).join('')
     + available.map(p=>`<div class="pack-row"><div><b>${p.kind==='book'?p.component.name:p.label}</b><span class="pack-sub">${p.notice||((p.kind==='book'?'Book · '+bookSecs(p):'Commentary · '+Object.keys(p.entries).length)+' sections · public domain, included')}</span></div><button class="pack-btn" data-act="add-bundled" data-label="${p.label}">Add</button></div>`).join('')
@@ -2638,13 +2576,6 @@ document.getElementById('packsBody').addEventListener('click', e=>{
   if(b.dataset.act==='export-notes') exportNotes();
   else if(b.dataset.act==='import') document.getElementById('importFile').click();
   else if(b.dataset.act==='rm-comm'){ window.BCO_COMMENTARIES.splice(+b.dataset.i,1); saveCommentaries(); SEARCH=null; renderPacks(); if(document.getElementById('drawer').classList.contains('show')) renderDrawer(); }
-  else if(b.dataset.act==='rm-minutes-links'){
-    const pack=MINUTES_LINK_PACKS.get(b.dataset.key); if(!pack) return;
-    MINUTES_LINK_PACKS.delete(pack.id);
-    try{ saveMinutesLinkPacks(); }
-    catch(err){ MINUTES_LINK_PACKS.set(pack.id,pack); alert('Remove failed: '+err.message); return; }
-    renderPacks(); if(document.getElementById('drawer').classList.contains('show')) renderDrawer();
-  }
   else if(b.dataset.act==='rm-book'){ const k=b.dataset.key; window.BOOK_PACKS=window.BOOK_PACKS.filter(x=>x.component.key!==k); delete COMPONENTS[k]; delete SPINE[k]; saveBooks(); SEARCH=null; refreshNav(); renderPacks(); if(current===k) writeVisit({route:'',panel:'packs',y:0},true); else if(view==='home') showHome(); }
   else if(b.dataset.act==='add-bundled'){ const p=(window.BUNDLED_PACKS||[]).find(x=>x.label===b.dataset.label); if(p){ importPack(p); SEARCH=null; if(p.kind==='book') refreshNav(); renderPacks(); if(view==='home') showHome(); else if(document.getElementById('drawer').classList.contains('show')) renderDrawer(); } }
 });
