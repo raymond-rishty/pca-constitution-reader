@@ -745,7 +745,7 @@ const WCF_CH = [
 ];
 /* catechisms divide into three classic movements */
 const WSC_SECTIONS = [["1","3","Man's chief end, and the rule God has given"],["4","38","What man is to believe concerning God"],["39","107","The duty God requires of man"]];
-const WLC_SECTIONS = [["1","5","Man's chief end, and the rule God has given"],["6","90","What man is to believe concerning God"],["91","196","The duty God requires of man"]];
+const WLC_SECTIONS = [["1","5","Man's chief end, and the rule God has given"],["6","90","What man ought to believe concerning God"],["91","196","The duty God requires of man"]];
 /* BCO parts (chapter lists illustrative in this prototype) */
 const BCO_PARTS = [
   {key:"fog", name:"Form of Government", range:"Chapters 1–26",
@@ -1558,6 +1558,9 @@ function renderCatechism(book, anchor){
   let gut = '';
   for(let i=1;i<=N;i++){
     if(startTitle[i]) doc += `<h2 class="cat-movement" id="m-${i}">${startTitle[i]}</h2>`;
+    if(book==='wlc' && i===91){
+      doc += '<p>Having seen what the Scriptures principally teach us to believe concerning God, it follows to consider what they require as the duty of man.</p>';
+    }
     const ref = "Q."+i, k = CAT_CURATED[ref], real = DATA ? DATA[i-1] : null;
     const d = dossierFor(ref), n = total(d);
     const rl = book.toUpperCase()+' '+ref;
@@ -1583,9 +1586,10 @@ function renderCatechism(book, anchor){
   linkScriptureReferences(docEl);
   document.getElementById('gutter').innerHTML = gut;
   alignGutter();
-  if(anchor && document.getElementById('p-'+anchor)){
-    document.getElementById('p-'+anchor).scrollIntoView({block:'start'});
-  } else { window.scrollTo(0,0); }
+  const movement = book==='wlc' && anchor ? document.getElementById('m-'+anchor.slice(2)) : null;
+  const target = movement || (anchor && document.getElementById('p-'+anchor));
+  if(target) target.scrollIntoView({block:'start'});
+  else window.scrollTo(0,0);
   docEl.classList.remove('turn'); void docEl.offsetWidth; docEl.classList.add('turn');
 }
 
