@@ -17,6 +17,10 @@ class ReaderScripts(HTMLParser):
         self.paths = set()
 
     def handle_starttag(self, tag, attrs):
+        if tag == "link" and dict(attrs).get("rel") == "stylesheet":
+            href = dict(attrs).get("href", "")
+            if href and "://" not in href:
+                self.paths.add(Path(href))
         if tag == "script":
             src = dict(attrs).get("src")
             if src:

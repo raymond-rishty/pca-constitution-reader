@@ -1,6 +1,6 @@
 /* PCA Constitution — service worker: offline-first app shell + runtime-cached fonts.
    Bump VERSION when shipping new content/markup to roll the cache. */
-const VERSION = 'pcacon-v75';
+const VERSION = 'pcacon-v76';
 const CORE = VERSION + '-core';
 const FONTS = VERSION + '-fonts';
 
@@ -15,7 +15,8 @@ const SHELL = [
   'content/corporate-bylaws.js', 'content/bco-subject-index.js', 'content/naparc.js',
   'content/translations/bco-2025-es.js', 'content/translations/bco-2026-ko.js',
   'diagrams/appendix-h.svg', 'diagrams/appendix-h.es.svg', 'diagrams/appendix-h.ko.svg',
-  'search-engine.js',
+  'search-engine.js', 'library.js', 'contents.js', 'study.js',
+  'library.css', 'contents.css', 'study.css', 'search.css',
 ];
 // content/cit/*.js (per-chapter GA citations) are loaded on demand and runtime-cached
 // by the same-origin handler below — no need to precache all of them up front.
