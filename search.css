@@ -1,0 +1,12 @@
+/* Search result grouping and recent query suggestions. */
+.pal-group{padding:8px 20px 5px;background:var(--paper-2);border-bottom:1px solid var(--line);color:var(--accent);font-size:.67rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pal-recent-label{margin-top:20px;color:var(--accent);font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.pal-recents{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.pal-recent{font:inherit;font-size:.78rem;color:var(--ink-soft);background:var(--paper);border:1px solid var(--line-2);border-radius:14px;padding:5px 10px;cursor:pointer}
+.pal-recent:hover,.pal-recent:focus-visible{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+@media(max-width:600px){.pal-group{padding-left:16px}}
+.pal-filter{min-height:36px;font-size:.78rem}
+.pal-recent,.pal-close{min-width:40px;min-height:40px}
+#palWrap .pal{display:flex;flex-direction:column;max-height:80dvh}
+#palWrap .pal-tools,#palWrap .pal-search{flex-shrink:0}
+@media(max-width:600px){#palWrap .pal{max-height:88dvh}}

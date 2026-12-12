@@ -36,7 +36,8 @@ function reader() {
   }
   run(historyCode + matchCode + `
     const palBooks=new Set(['bco']);
-    let palSel=0, drawerRef=null, dTab='cit', dFilter='all', dSort='desc', dCommSel=0, dFnSel=null;
+    function saveRecentSearch(){}
+    let palFavorites=false, palSel=0, drawerRef=null, dTab='cit', dFilter='all', dSort='desc', dCommSel=0, dFnSel=null;
     const palResults=['12-1','14-2','17-3'].map(ref=>({book:'bco',ref,open:{ch:ref.split('-')[0]}}));
     function pagedRoute(book,ref){ return {ch:ref.split('-')[0]}; }
     function displayVisit(){
@@ -68,9 +69,11 @@ test('stepping between matches keeps results one Back away and Forward reopens t
   run('readerBack()');
   assert.equal(run('visit.panel'), 'search');
   assert.deepEqual(JSON.parse(run('JSON.stringify(visit.search)')), {
-    query: 'ordination', books: ['bco'], index: 2, top: 90,
+    query: 'ordination', books: ['bco'], favorites: false, index: 2, top: 90,
   });
   traverse(1);
+  assert.equal(run('visit.panel'), null);
+  run("openPanel('drawer',{ref:'17-3'})");
   assert.equal(run('drawerRef'), '17-3');
   run('dismissPanel()');
   assert.equal(run('visit.panel'), null);

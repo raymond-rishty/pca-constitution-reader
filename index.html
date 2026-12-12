@@ -540,6 +540,10 @@
   #referencePreview form{margin-top:1rem; display:flex; align-items:center; justify-content:space-between; gap:1rem}
   #referencePreview button{font:inherit; color:var(--ink); background:var(--paper-2); border:1px solid var(--line-2); padding:.35rem .75rem; cursor:pointer}
 </style>
+<link rel="stylesheet" href="library.css">
+<link rel="stylesheet" href="contents.css">
+<link rel="stylesheet" href="search.css">
+<link rel="stylesheet" href="study.css">
 </head>
 <body data-view="home">
 
@@ -548,32 +552,24 @@
     <button class="hamburger" id="hamburger" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">☰</button>
     <button class="history-back" id="readerBack" hidden>‹ Back</button>
     <button class="brand" id="brand"><span class="pca">PCA</span> Constitution</button>
-    <nav class="books" id="books">
-      <button data-book="wcf">Confession</button>
-      <button data-book="wlc">Larger Cat.</button>
-      <button data-book="wsc">Shorter Cat.</button>
-      <button data-book="bco">Book of Church Order</button>
-    </nav>
-    <span class="spacer"></span>
-    <button class="search-btn" id="openPal"><span class="mag">⌕</span><span class="sb-text">Search the Constitution…</span><span class="kbd">Ctrl K</span></button>
-  </div>
-<!-- shared desktop and mobile menu -->
-<nav class="mobile-menu" id="mobileMenu" aria-label="Reader menu">
-  <details class="mm-index">
-    <summary>Document index</summary>
-    <div class="mm-documents" id="mmDocuments">
-      <button class="mm-item" data-home>Home — The PCA Constitution</button>
-      <button class="mm-item" data-book="wcf">Westminster Confession of Faith</button>
-      <button class="mm-item" data-book="wlc">Westminster Larger Catechism</button>
-      <button class="mm-item" data-book="wsc">Westminster Shorter Catechism</button>
-      <button class="mm-item" data-book="bco">Book of Church Order</button>
+    <button class="top-action" id="libraryButton" aria-controls="libraryMenu" aria-expanded="false">Library ▾</button>
+    <div id="where" hidden>
+      <button id="bookLabel" aria-controls="libraryMenu" aria-expanded="false"></button>
+      <button id="locationLabel" aria-controls="rail"></button>
     </div>
-  </details>
+    <button class="top-action" id="treeButton" aria-controls="rail">Contents</button>
+    <button class="top-action" id="savedButton">Saved</button>
+    <span class="spacer"></span>
+    <button class="search-btn" id="openPal" aria-label="Search"><span class="mag">⌕</span><span class="sb-text">Search the Constitution…</span><span class="kbd">Ctrl K</span></button>
+  </div>
+<nav class="mobile-menu" id="libraryMenu" aria-label="Choose a document"></nav>
+<nav class="mobile-menu" id="mobileMenu" aria-label="Reader menu">
+  <button class="mm-item" data-home>Library</button>
   <div class="mm-language">
     <label for="bcoLanguage">BCO language</label>
     <select class="language-select" id="bcoLanguage" aria-label="Book of Church Order language" title="Book of Church Order language (other books remain in English)"></select>
   </div>
-  <button class="mm-item" data-import>Import &amp; notes…</button>
+  <button class="mm-item" data-import>Import &amp; export…</button>
   <button class="mm-item" data-about>About</button>
   <button class="mm-item" id="mmInstall" data-install>Install as App</button>
   <button class="mm-item" data-share>Share App</button>
@@ -582,7 +578,8 @@
 </header>
 
 <div class="shell">
-  <aside class="rail" id="rail"></aside>
+  <div id="treeShade" data-close-contents></div>
+    <aside class="rail" id="rail" aria-label="Contents" tabindex="-1"></aside>
   <main><div class="doc" id="doc"></div></main>
   <div class="gutter" id="gutter"></div>
 </div>
@@ -603,9 +600,10 @@
 
 <!-- mobile bottom navigation -->
 <nav class="botnav" aria-label="Primary">
-  <button class="bn" data-bn="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg><span>Home</span></button>
+  <button class="bn" data-bn="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/></svg><span>Library</span></button>
   <button class="bn" data-bn="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6"/><line x1="20" y1="20" x2="16" y2="16"/></svg><span>Search</span></button>
   <button class="bn" data-bn="contents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="8" y1="7" x2="20" y2="7"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="17" x2="20" y2="17"/><circle cx="4" cy="7" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="17" r="1"/></svg><span>Contents</span></button>
+  <button class="bn" data-bn="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span></button>
 </nav>
 
 <!-- packs & notes panel -->
@@ -621,7 +619,7 @@
   <div class="pal" role="dialog" aria-modal="true" aria-label="Search the Constitution">
     <div class="pal-search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-      <input id="palInput" aria-label="Search the Constitution" placeholder="Search a reference, phrase, or topic…" autocomplete="off" spellcheck="false">
+      <input id="palInput" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="palHits" aria-label="Search the Constitution" placeholder="Search a reference, phrase, or topic…" autocomplete="off" spellcheck="false">
       <button class="pal-close" id="palClose" type="button" aria-label="Close search">✕</button>
     </div>
     <div class="pal-tools" id="palTools"></div>
@@ -659,6 +657,9 @@
 <script src="content/translations/bco-2026-ko.js"></script>
 <script src="vendor/minisearch.js"></script>
 <script src="search-engine.js"></script>
+<script src="library.js"></script>
+<script src="contents.js"></script>
+<script src="study.js"></script>
 <script>
 /* ══════════ CONTENT: real where sourced (window.WSC), placeholder elsewhere ══════════ */
 /* Translation packs opt in with component.translationOf="bco" and component.language. */
@@ -811,10 +812,7 @@ const DOSSIER = {
 };
 
 /* user-authored notes (distinct from derived citations) — keyed by the same provision ref */
-const NOTES = {
-  "Q.1":[{who:"You", when:"Apr 2026", text:"WLC Q.1 gives the fuller treatment of “enjoy him for ever.” Cross-reference for the membership class."}],
-  "24-1":[{who:"You", when:"Mar 2026", text:"Note the link to BCO 21 on the manner of ordination."}],
-};
+const NOTES = {};
 
 /* ── notes + content packs: persistence (localStorage) + portable import/export ── */
 window.BCO_COMMENTARIES = window.BCO_COMMENTARIES || [];   // [{label, entries}] — multiple commentary packs (Smith, Ramsay, …)
@@ -1204,7 +1202,8 @@ function visitLabel(place){
   if(place.panel==='search') return 'search results';
   if(place.panel==='drawer') return (COMPONENTS[current]?.abbr||current)+' '+provisionLabel(current,place.drawer.ref);
   if(place.panel==='packs') return 'Packs & Notes';
-  if(!place.route) return 'Home';
+  if(!place.route) return 'Library';
+  if(place.route==='saved') return 'Saved';
   if(place.route==='about') return 'About & Sources';
   const [book,ref]=place.route.split('/');
   return (COMPONENTS[book]?.abbr||book)+' '+(ref||'contents');
@@ -1213,11 +1212,12 @@ function fragment(){
   try{ return decodeURIComponent(location.hash.replace(/^#\/?/,'')); }catch(_){ return ''; }
 }
 function searchPosition(){
-  return {query:byId('palInput').value, books:[...palBooks], index:palSel, top:byId('palHits').scrollTop};
+  return {query:byId('palInput').value, books:[...palBooks], favorites:palFavorites, index:palSel, top:byId('palHits').scrollTop};
 }
 function rememberVisit(persist){
   if(!visit) return;
   visit.y=window.scrollY;
+  window.rememberReading?.();
   if(visit.panel==='search') visit.search=searchPosition();
   if(visit.panel==='drawer'){
     visit.drawer={ref:drawerRef, tab:dTab, filter:dFilter, sort:dSort, commentary:dCommSel, footnote:dFnSel, top:byId('dBody').scrollTop};
@@ -1252,14 +1252,15 @@ function writeVisit(next, replace=false){
   history[replace?'replaceState':'pushState'](visit,'',url);
   displayVisit(previous);
 }
+function transientPanel(){ return ['menu','contents','library','preview'].includes(visit.panel); }
 function navigatePage(route, target){
-  if(visit.panel==='menu' && visit.route===route && !target){ readerBack(); return; }
-  if(visit.route===route && !visit.panel && !visit.match && !target) return;
-  writeVisit({route,target},visit.panel==='menu');
+  if(transientPanel() && visit.route===route && !target && visit.panel!=='contents'){ readerBack(); return; }
+  if(visit.route===route && !visit.panel && !visit.match && !target && view!=='read'){ window.scrollTo(0,0); return; }
+  writeVisit({route,target},transientPanel());
 }
 function openPanel(panel,drawer){
-  if(visit.panel===panel && (!drawer || drawer.ref===drawerRef)) return;
-  writeVisit({route:visit.route,target:visit.target,panel,drawer,y:window.scrollY},visit.panel==='menu');
+  if(visit.panel===panel && (!drawer || (panel==='drawer' && drawer.ref===drawerRef))) return;
+  writeVisit({route:visit.route,target:visit.target,panel,drawer,y:window.scrollY},transientPanel());
 }
 function readerBack(){
   if(visit.back && !backPending){ backPending=true; history.back(); }
@@ -1284,11 +1285,14 @@ function restoreVisit(state){
 }
 function displayVisit(previous){
   byId('referencePreview').close();
+  document.querySelectorAll('header[inert], main[inert], .botnav[inert], #rail[inert], #gutter[inert]').forEach(el=>el.inert=false);
   closeMenu();
   hideDrawer();
   byId('palWrap').classList.remove('show');
+  byId('palInput').setAttribute('aria-expanded',String(visit.panel==='search'));
   byId('packWrap').classList.remove('show');
-  if(!previous || previous.route!==visit.route || previous.target?.anchor!==visit.target?.anchor){
+  const changed=!previous || previous.route!==visit.route || previous.target?.anchor!==visit.target?.anchor;
+  if(changed){
     applyRoute();
   }
   if(visit.density && view==='read' && cur.mode==='scroll'){
@@ -1307,6 +1311,7 @@ function displayVisit(previous){
     byId('hamburger').setAttribute('aria-label','Close menu');
     byId('hamburger').focus({preventScroll:true});
   }
+  byId('drawer').inert=visit.panel!=='drawer';
   if(visit.panel==='drawer') showDrawer(visit.drawer);
   if(visit.panel==='packs'){
     renderPacks(); byId('packWrap').classList.add('show'); byId('packClose').focus({preventScroll:true});
@@ -1317,11 +1322,25 @@ function displayVisit(previous){
     byId('palInput').focus({preventScroll:true});
   }else if(visit.match) restoreSearch(visit.match.search);
   renderMatchNav();
+  updateReaderChrome(changed);
   if(Number.isFinite(visit.y)) window.scrollTo(0,visit.y);
+  else if(view==='read'){
+    const ref=visit.target?.anchor || cur.o?.anchor || visit.route.split('/')[1];
+    const target=byId('p-'+ref);
+    if(target && (visit.target?.anchor || cur.o?.anchor || cur.mode==='scroll' || visit.resume)){
+      target.scrollIntoView({block:'start'});
+      if(visit.resume) window.scrollBy(0,visit.resume.offset);
+    }
+  }
+  if(view==='read'){ trackLocation(); alignGutter(); scheduleReading(); }
   if(!visit.panel){
     const trigger=byId(visit.focus) || (visit.focusRef && byId('p-'+visit.focusRef)?.querySelector('.n'));
-    if(trigger) trigger.focus({preventScroll:true});
-    else if(document.activeElement.closest('#drawer,#palWrap,#packWrap')) (back.hidden?byId('brand'):back).focus({preventScroll:true});
+    if(trigger && trigger.getClientRects().length) trigger.focus({preventScroll:true});
+    else if(changed || document.activeElement.closest('#drawer,#palWrap,#packWrap,#libraryMenu')){
+      const destination=byId('p-'+(visit.target?.anchor||cur.o?.anchor||visit.route.split('/')[1]))||byId('doc');
+      destination.tabIndex=-1;
+      destination.focus({preventScroll:true});
+    }
   }
 }
 function pagedRoute(book, rest){
@@ -1333,10 +1352,10 @@ function pagedRoute(book, rest){
       return {ch:chapter, anchor:section};
     }
   }
-  if(officialSupplements.has(book)){
+  if(COMPONENTS[book]?.custom || officialSupplements.has(book)){
     const {map, order} = pagedData(book);
     if(Object.hasOwn(map,rest)) return {ch:rest};
-    const ch = order.find(id=>map[id].sections.some(s=>s.ref===rest));
+    const ch = order.find(id=>map[id].sections?.some(s=>s.ref===rest));
     if(ch) return {ch,anchor:rest};
   }
   if(book !== 'bco'){
@@ -1354,6 +1373,14 @@ function pagedRoute(book, rest){
 function applyRoute(){
   const raw = visit.route;
   if(!raw){ showHome(); return; }
+  if(raw==='saved'){
+    setView('saved');
+    byId('doc').className='doc';
+    byId('doc').removeAttribute('lang');
+    byId('doc').innerHTML=renderSaved();
+    window.scrollTo(0,0);
+    return;
+  }
   if(raw === 'about'){ showAbout(); return; }
   const i = raw.indexOf('/');
   const book = i < 0 ? raw : raw.slice(0, i);
@@ -1390,8 +1417,9 @@ function showAbout(){
   setView("about");
   document.getElementById('doc').removeAttribute('lang');
   document.getElementById('doc').innerHTML = `<div class="landing about">
-    <a class="back" data-home>‹ The PCA Constitution</a>
+    <a class="back" data-home>‹ Library</a>
     <h1 class="about-title">About &amp; Sources</h1>
+    <p class="about-lead">The Constitution of the Presbyterian Church in America is subject to and subordinate to the Scriptures of the Old and New Testaments, the inerrant Word of God.</p>
     <p class="about-lead">A study reader for the Constitution of the Presbyterian Church in America — the Westminster Standards and the Book of Church Order — with each provision linked to the General Assembly actions that have cited it.</p>
 
     <h2 class="about-h">Edition &amp; currency</h2>
@@ -1421,36 +1449,13 @@ function showAbout(){
 function showHome(){
   setView("home"); current="bco";
   document.getElementById('doc').removeAttribute('lang');
-  document.querySelectorAll('#books button').forEach(b=>b.setAttribute('aria-current', false));
-  const entry = k => {
-    const c = COMPONENTS[k];
-    return `<a class="hentry" data-book="${k}"><span class="hicon">${HOME_ICONS[k]||resolveIcon(c)}</span><span class="hname">${c.name}</span><span class="hdesc">${HOME_DESC[k]||c.tag||''}</span></a>`;
-  };
-  const added = window.BOOK_PACKS.map(b=>b.component.key);
-  const addedByDivision = added.reduce((groups,key)=>{
-    const division=(COMPONENTS[key]||{}).division||'local';
-    (groups[division]||(groups[division]=[])).push(key); return groups;
-  },{});
-  const addedSection = Object.entries(addedByDivision).map(([division, keys])=>{
-    const supplementary=division==='supplemental';
-    return `<div class="home-added"><p class="division-h">${(DIVISIONS[division]||DIVISIONS.local).label}</p><p class="home-added-note">${supplementary?'Current supplementary PCA material — not part of the Constitution.':'Added by you — local governing documents, not part of the Constitution.'}</p><div class="hentries">${keys.map(entry).join('')}</div></div>`;
-  }).join('');
-  document.getElementById('doc').innerHTML = `<div class="landing home">
-    <p class="home-eyebrow">The Standards of the</p>
-    <h1 class="home-title">The Constitution of the Presbyterian Church in America</h1>
-    <div class="home-rule"></div>
-    <p class="home-subordinate">Subject to and subordinate to the Scriptures of the Old and New Testaments, the inerrant Word of God.</p>
-    <button class="home-jump" id="homeJump"><span><span class="mag">⌕</span>&nbsp; Search the Constitution and supplementary documents — try “chief end,” presbytery, or BCO 24-1…</span></button>
-    <div class="hentries">${entry('wcf')}${entry('wlc')}${entry('wsc')}${entry('bco')}</div>
-    ${addedSection}
-    <p class="home-edition">${activeBcoEditionLine()} · Westminster Standards in the American revision (received 1788) · <a class="home-about" data-about>About &amp; sources</a></p>
-  </div>`;
+  byId('doc').className='doc';
+  byId('doc').innerHTML=libraryHome();
   window.scrollTo(0,0);
 }
 
 function showComponent(book){
   setView("component"); current=book;
-  document.querySelectorAll('#books button').forEach(b=>b.setAttribute('aria-current', b.dataset.book===book));
   const c = COMPONENTS[book];
   let toc = '';
   if(book==="wcf"){
@@ -1503,7 +1508,7 @@ function showComponent(book){
   const docEl=document.getElementById('doc');
   if(book==='bco') docEl.lang=BCO_EDITION.lang; else docEl.removeAttribute('lang');
   docEl.innerHTML = `<div class="landing component">
-    <a class="back" data-home>‹ The PCA Constitution</a>
+    <a class="back" data-home>‹ Library</a>
     <p class="comp-eyebrow">${DIVISIONS[c.division]?DIVISIONS[c.division].one:'Church Order'}</p>
     <h1 class="comp-title">${c.name}</h1>
     <p class="comp-lede">${c.lede}</p>
@@ -1532,21 +1537,14 @@ function openTarget(book, o){
   if(COMPONENTS[book].mode==='scroll') renderCatechism(book, o.anchor || (o.qStart!=null ? 'Q.'+o.qStart : null));
   else showChapter(book, o);
 }
-function markBook(book){ document.querySelectorAll('#books button').forEach(b=>b.setAttribute('aria-current', b.dataset.book===book)); }
-
 /* ── catechism: one long-scroll page, every question anchored & deep-linkable ── */
 function renderCatechism(book, anchor){
   setView("read"); current=book; cur={book, mode:'scroll'};
-  markBook(book);
   const c = COMPONENTS[book];
   const DATA = (book==='wsc' && window.WSC) ? window.WSC : (book==='wlc' && window.WLC) ? window.WLC : null;   // real content where sourced
   const N = DATA ? DATA.length : (book==='wsc' ? 107 : 196);
   const secs = book==='wsc' ? WSC_SECTIONS : WLC_SECTIONS;
   const startTitle = {}; secs.forEach(([a,b,t])=>startTitle[+a]=t);
-  // rail = movement jump-index (scrollspy-highlighted)
-  document.getElementById('rail').innerHTML =
-    `<a class="rail-back" data-book="${book}">‹ ${c.abbr} contents</a><p class="crumb">Movements</p><ol class="sub">` +
-    secs.map(([a,b,t])=>`<li><a class="jump" data-spy="Q.${a}" data-anchor="Q.${a}">Q${a}–${b}</a></li>`).join('') + `</ol>`;
   // doc = whole catechism
   let doc = `<a class="read-back" data-book="${book}">‹ ${c.name}</a><p class="kicker">${c.name}</p>`
     + `<h1>${book==='wsc'?'Shorter':'Larger'} Catechism</h1><p class="subtitle">${c.tag}</p>`
@@ -1554,7 +1552,7 @@ function renderCatechism(book, anchor){
     +   `<button data-density="comfortable" aria-pressed="true">Comfortable</button>`
     +   `<button data-density="compact" aria-pressed="false">Compact</button>`
     +   `<button data-density="list" aria-pressed="false">Question list</button></div>`
-    + `<div class="cat-sticky" id="catSticky"><span class="cs-q">Q. 1</span><span class="cs-m">${secs[0][2]}</span></div>`;
+    ;
   let gut = '';
   for(let i=1;i<=N;i++){
     if(startTitle[i]) doc += `<h2 class="cat-movement" id="m-${i}">${startTitle[i]}</h2>`;
@@ -1564,12 +1562,12 @@ function renderCatechism(book, anchor){
     const ref = "Q."+i, k = CAT_CURATED[ref], real = DATA ? DATA[i-1] : null;
     const d = dossierFor(ref), n = total(d);
     const rl = book.toUpperCase()+' '+ref;
-    const inline = n>0 ? `<a class="sig-inline" data-ref="${ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n}</a>` : '';
+    const inline = n>0 ? `<a class="sig-inline" data-ref="${ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n} GA</a>` : '';
     const qText = real ? real.q : (k ? k.q : '[Question '+i+']');
     const aText = real ? real.a : (k ? k.body : SHORT_LOREM);
     doc += `<div class="prov q" id="p-${ref}"><span class="body"><a class="n" data-ref="${ref}" ${nAttrs(rl,n)}>${ref}</a>${inline} ${qText}</span><span class="ans">${aText}</span></div>`;
     gut += n>0
-      ? `<a class="sig" data-ref="${ref}" aria-hidden="true" tabindex="-1" title="${n} linked GA records for ${ref}"><span class="dot"></span>${n}</a>`
+      ? `<a class="sig" data-ref="${ref}" aria-hidden="true" tabindex="-1" title="${n} linked GA records for ${ref}"><span class="dot"></span>${n} GA</a>`
       : `<a class="sig empty" data-ref="${ref}" aria-hidden="true" tabindex="-1" title="No linked GA records on file"><span class="dot"></span></a>`;
   }
   const other = book==='wsc' ? 'wlc' : 'wsc';
@@ -1850,7 +1848,6 @@ function renderBcoIndexRows(blocks){
 }
 function showChapter(book, o){
   setView("read"); current=book; cur={book,o};
-  document.querySelectorAll('#books button').forEach(b=>b.setAttribute('aria-current', b.dataset.book===book));
   const ch = buildChapter(book, o);
   const c = COMPONENTS[book];
   const isBcoIndex = book==='bco-subject-index';
@@ -1858,13 +1855,7 @@ function showChapter(book, o){
   const directRead = isBcoIndex || isCertificate;
   const contentsBook = isBcoIndex ? 'bco' : isCertificate ? '' : book;
   const contentsName = isBcoIndex ? 'BCO contents' : isCertificate ? 'The PCA Constitution' : c.name;
-  const railContentsName = isCertificate ? contentsName : COMPONENTS[contentsBook].abbr+' contents';
   const sourceUrl = officialSupplements.get(book)?.notice.slice('Official PCA source: '.length);
-  // rail
-  let rail = `<a class="rail-back" data-book="${contentsBook}">‹ ${railContentsName}</a><p class="crumb">${ch.title}</p>`;
-  const indexHeadings = isBcoIndex ? new Map(ch.provs.map(p=>[p.ref,_plain(p.blocks?.[0]?.[2]||p.ref)])) : null;
-  if(ch.railSub && ch.railSub.length) rail += `<ol class="sub">` + ch.railSub.map(r=>`<li><a class="jump" data-anchor="${r}">${indexHeadings?esc(indexHeadings.get(r)):provisionLabel(book,r)}</a></li>`).join('') + `</ol>`;
-  document.getElementById('rail').innerHTML = rail;
   // doc
   let doc = `<a class="read-back" data-book="${contentsBook}">‹ ${contentsName}</a>`
     + `<p class="kicker">${ch.kicker}</p><h1>${ch.title}</h1>`
@@ -1884,7 +1875,7 @@ function showChapter(book, o){
     const d = dossierFor(p.ref), n = total(d);
     const label = provisionLabel(book,p.ref);
     const rl = (book==='bco'?'BCO ':book.toUpperCase()+' ')+label;
-    const inline = n>0 ? `<a class="sig-inline" data-ref="${p.ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n}</a>` : '';
+    const inline = n>0 ? `<a class="sig-inline" data-ref="${p.ref}" aria-hidden="true" tabindex="-1"><span class="dot"></span>${n} GA</a>` : '';
     const tag = (p.con===true)?`<span class="ptag bind">[ BINDING ]</span>`:'';
     if(ch.q){
       doc += `<div class="prov q" id="p-${p.ref}"><span class="body"><a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${p.ref}</a>${inline}${tag} ${p.q}</span><span class="ans">${p.body}</span></div>`;
@@ -1910,7 +1901,7 @@ function showChapter(book, o){
       doc += `<div class="prov${p.con===true?' binding':''}" id="p-${p.ref}"><span class="body"><a class="n" data-ref="${p.ref}" ${nAttrs(rl,n)}>${label}.</a>${inline}${tag} ${p.body}</span></div>`;
     }
     gut += n>0
-      ? `<a class="sig" data-ref="${p.ref}" aria-hidden="true" tabindex="-1" title="${n} linked GA records for ${label}"><span class="dot"></span>${n}</a>`
+      ? `<a class="sig" data-ref="${p.ref}" aria-hidden="true" tabindex="-1" title="${n} linked GA records for ${label}"><span class="dot"></span>${n} GA</a>`
       : `<a class="sig empty" data-ref="${p.ref}" aria-hidden="true" tabindex="-1" title="No linked GA records on file"><span class="dot"></span></a>`;
   });
   // footer pager (sequential nav) — flows across BCO parts, stops at component edges
@@ -1953,32 +1944,6 @@ function alignGutter(){
 window.addEventListener('resize', alignGutter);
 window.addEventListener('load', alignGutter);
 
-/* scrollspy: highlight the movement currently at the top of the catechism scroll */
-window.addEventListener('scroll', ()=>{
-  if(view!=='read' || cur.mode!=='scroll') return;
-  let active = null;
-  document.querySelectorAll('.cat-movement').forEach(h=>{ if(h.getBoundingClientRect().top < 120) active = h.id.slice(2); });
-  document.querySelectorAll('.rail .sub a').forEach(a=>a.classList.toggle('here', active!=null && a.dataset.spy==='Q.'+active));
-  // sticky current-question indicator
-  const sticky = document.getElementById('catSticky');
-  if(sticky){
-    let curRef = null;
-    document.querySelectorAll('.prov.q').forEach(p=>{ if(p.getBoundingClientRect().top < 88) curRef = p.id.slice(2); });
-    if(curRef){
-      sticky.querySelector('.cs-q').textContent = curRef.replace('.', '. ');
-      const num = +curRef.replace('Q.',''); const secs = cur.book==='wsc'?WSC_SECTIONS:WLC_SECTIONS;
-      let mv = secs[0][2]; secs.forEach(([a,b,t])=>{ if(num>=+a) mv=t; });
-      sticky.querySelector('.cs-m').textContent = mv;
-    }
-  }
-}, {passive:true});
-
-/* open a chapter from a clicked element's dataset */
-function openFromEl(el){
-  const book = el.dataset.book;
-  navigatePage(book+'/'+(el.dataset.qstart?'Q.'+el.dataset.qstart:el.dataset.ch));
-}
-
 /* ───────────── drawer (provision dossier) ───────────── */
 const TYPE_META = {case:["t-case","Judicial cases"], ov:["t-ov","Overtures"], inq:["t-inq","Inquiries"], ccb:["t-ccb","CCB advice"], rpr:["t-rpr","RPR exceptions"], pp:["t-pp","Study reports"]};
 function histogram(rows){
@@ -1989,12 +1954,10 @@ function histogram(rows){
     `<div class="hbar"><span class="hd">${String(d).slice(2)}s</span><span class="hbarfill" style="width:${Math.round(dec[d]/max*100)}%"></span><span>${dec[d]}</span></div>`).join('') + `</div>`;
 }
 function notesBlock(ref){
-  const list = NOTES[ref] || [];
-  const items = list.length
-    ? list.map((nt,i)=>`<div class="note" id="dnote-${i}"><div class="note-meta">${nt.who} · ${nt.when}<button class="note-del" data-i="${i}" aria-label="Delete note">✕</button></div>${nt.text}</div>`).join('')
-    : `<p class="note-empty">No notes yet.</p>`;
-  return `<div class="notes"><p class="count">Notes <span class="note-tag">private</span></p>${items}
-    <div class="note-add"><textarea class="note-input" rows="2" placeholder="Add a note…"></textarea><button class="note-save">Save note</button></div></div>`;
+  const list=NOTES[ref]||[];
+  const shown=list.map((n,i)=>({n,i})).filter(x=>!x.n.book||x.n.book===current);
+  const items=shown.length ? shown.map(({n,i})=>`<div class="note" id="dnote-${i}"><div class="note-meta">${esc(n.who||'You')} · ${esc(n.when||'')}${!n.book?' · legacy note':''}<button class="note-del" data-i="${i}" aria-label="Delete note">✕</button></div>${esc(n.text)}</div>`).join('') : `<p class="note-empty">No notes yet.</p>`;
+  return `<div class="notes"><p class="count">Notes <span class="note-tag">private</span></p>${items}<div class="note-add"><textarea class="note-input" rows="2" placeholder="Add a note…"></textarea><button class="note-save">Save note</button></div></div>`;
 }
 
 let drawerRef=null, dTab='cit', dFilter='all', dSort='desc', dCommSel=0, dFnSel=null;
@@ -2004,6 +1967,7 @@ function sectionNode(ref){
   if(!el) return null;
   const c = el.cloneNode(true);
   c.removeAttribute('id');
+  c.querySelectorAll('.study-actions,.study-preview').forEach(el=>el.remove());
   c.classList.remove('route-target');
   c.querySelectorAll('.n, .sig-inline, .ptag, sup.pf, .proofs, .pf-toggle, .pf-more').forEach(x=>x.remove());
   return c;
@@ -2191,7 +2155,7 @@ function renderDrawer(packLabel){
   // custom books carry no GA citations / Scripture proofs — show only what applies
   if(isCustom && (dTab==='cit'||dTab==='proofs')) dTab = comms.length?'comm':(fnotes?'fn':'notes');
   const tab=(k,label)=>`<button class="dtab${dTab===k?' on':''}" data-tab="${k}">${label}</button>`;
-  let body = `<div class="section-preview">${sectionHTML(ref)}</div><div class="dtabs">${isCustom?'':tab('cit','Citations'+(n?` (${n})`:''))}${proofs?tab('proofs','Proofs'):''}${comms.length?tab('comm','Commentary'+(comms.length>1?` (${comms.length})`:'')):''}${fnotes&&fnotes.length?tab('fn','Footnotes'+(fnotes.length>1?` (${fnotes.length})`:'')):''}${tab('notes','Notes')}${hasHist?tab('hist','History'):''}</div>`;
+  let body = `<details class="section-preview"><summary>Read passage</summary>${sectionHTML(ref)}</details><div class="dtabs">${isCustom?'':tab('cit','Citations'+(n?` (${n})`:''))}${proofs?tab('proofs','Proofs'):''}${comms.length?tab('comm','Commentary'+(comms.length>1?` (${comms.length})`:'')):''}${fnotes&&fnotes.length?tab('fn','Footnotes'+(fnotes.length>1?` (${fnotes.length})`:'')):''}${tab('notes','Notes')}${hasHist?tab('hist','History'):''}</div>`;
   if(dTab==='cit'){
     const gaBrowse = `<a class="ga-browse" href="${(window.GA_BASE||'#')}app/" target="_blank" rel="noopener">Search the full GA Minutes corpus ↗</a>`;
     const rows = citRows(current, ref);          // null until the split file loads
@@ -2296,7 +2260,7 @@ function showDrawer(saved){
     }
     body.scrollTop+=target.getBoundingClientRect().top-body.getBoundingClientRect().top-16;
   }
-  byId('closeDrawer').focus({preventScroll:true});
+  (saved.tab==='notes' && note && saved.noteIndex===undefined ? note : byId('closeDrawer')).focus({preventScroll:true});
 }
 function hideDrawer(){
   const dr=document.getElementById('drawer');
@@ -2318,6 +2282,7 @@ function _searchRecord(book,ref,open,title,text,noDrawer=false,metadata={}){
   const label=(COMPONENTS[book]&&COMPONENTS[book].abbr)||book.toUpperCase();
   const bare=String(ref).replace(/^Q\.?\s*/i,'');
   const aliases=[`${label} ${ref}`,ref];
+  if(book==='wsc'||book==='wlc') aliases.push(label+' '+bare,label+' Q'+bare);
   if(book==='wcf') aliases.push(`Confession ${ref}`);
   if(book==='wlc') aliases.push(`Larger Catechism Q ${bare}`,`Larger Q ${bare}`);
   if(book==='wsc') aliases.push(`Shorter Catechism Q ${bare}`,`Shorter Q ${bare}`);
@@ -2342,6 +2307,11 @@ function buildSearch(){
   if(window.WCF) for(const ch in window.WCF){ const c=window.WCF[ch]; (c.sections||[]).forEach(s=>out.push(_searchRecord('wcf',s.ref,{ch},c.title||`Chapter ${ch}`,_plain(s.body)))); }
   [['wsc',window.WSC],['wlc',window.WLC]].forEach(([bk,arr])=>{ if(Array.isArray(arr)) arr.forEach((qa,i)=>{ const ref='Q.'+(i+1), question=_plain(qa.q); out.push(_searchRecord(bk,ref,{qStart:String(i+1),anchor:ref},question,_plain(qa.a))); }); });
   if(BCO_DATA && window.BCO_ORDER) window.BCO_ORDER.forEach(id=>{ const e=BCO_DATA[id]; (e.sections||[]).forEach(s=>{ let t=_plain(s.body); if(!t&&s.blocks) t=s.blocks.map(b=>_plain(b[b.length-1])).join(' '); const indexRef=s.ref.startsWith('PP-')?`Preface II-${s.ref.slice(3)}`:s.ref; out.push(_searchRecord('bco',s.ref,{ch:id},e.title||'',t,false,{topics:bcoIndexTopics[indexRef]||bcoIndexTopics[s.ref]||[]})); }); if(e.paras&&e.paras.length){ const ref=id.startsWith('app')?`Appendix ${id.slice(3)}`:(e.title||id); const frontRef=id==='pref-1'?'Preface I':id==='pref-2'?'Preface II':id==='pref-3'?'Preface III':ref; const topics=Object.entries(bcoIndexTopics).filter(([key])=>key===frontRef||key.startsWith(`${frontRef}-`)).flatMap(([,labels])=>labels); out.push(_searchRecord('bco',ref,{ch:id},e.title||'Book of Church Order',e.paras.map(_plain).join(' '),true,{topics:[...new Set([...(bcoIndexTopics[ref]||[]),...topics])]})); } });
+  for(const [book,chapters] of [['wcf',window.WCF],['bco',BCO_DATA]]){
+    for(const [ch,c] of Object.entries(chapters||{})){
+      if(/^\d+$/.test(ch)) out.push(_searchRecord(book,ch,{ch},c.title||'','',true,{kind:'chapter'}));
+    }
+  }
   const addPackContent=(book,ref,title,content,packKind,packLabel,extra={})=>{
     const text=PcaConstitutionSearch.contentText(content).replace(/\s+/g,' ').trim();
     const target=out.find(record=>record.book===book&&record.ref===ref&&!record.packKind);
@@ -2356,6 +2326,11 @@ function buildSearch(){
         const prose = !!s.prose && officialSupplements.has(k);
         const record = _searchRecord(k,s.ref||id,prose?{ch:id,anchor:s.ref}:{ch:id},ch.title||'',_plain(text),prose);
         if(officialSupplements.has(k)) record.aliases.push(`${bp.component.name} ${record.ref}`);
+        if(k==='bco-subject-index'){
+          record.kind='topic';
+          record.title=_plain(s.blocks?.[0]?.[2]||s.ref);
+          record.reference='BCO Index';
+        }
         out.push(record);
       });
     });
@@ -2387,15 +2362,17 @@ function buildSearch(){
       const book=/^Q\.\d+$/i.test(ref)?'wsc':/^\d+-\d+/.test(ref)?'bco':'wcf';
       targets=[_searchRecord(book,ref,{},'Constitutional provision','')];
     }
-    targets.forEach(target=>notes.forEach((note,noteIndex)=>addPackContent(target.book,ref,'Personal note',note.text||'','notes','My notes',{
+    targets.forEach(target=>notes.forEach((note,noteIndex)=>(!note.book||note.book===target.book)&&addPackContent(target.book,ref,'Personal note',note.text||'','notes','My notes',{
       open:target.open,noteIndex
     })));
   });
   return out;
 }
 const BOOK_LABEL={wcf:'WCF',wlc:'WLC',wsc:'WSC',bco:'BCO'};
-let palSel=0, palResults=[], palBooks=new Set(), renderedHits=0;
+let palSel=0, palResults=[], palBooks=new Set(), palFavorites=false, renderedHits=0;
 let lastSearchIndex=null, lastSearchKey='';
+function recentSearches(){try{return JSON.parse(localStorage.getItem('pcaRecentSearches')||'[]').filter(x=>typeof x==='string').slice(0,6)}catch(_){return []}}
+function saveRecentSearch(q){q=String(q||'').trim();if(!q)return;const items=[q,...recentSearches().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,6);try{localStorage.setItem('pcaRecentSearches',JSON.stringify(items))}catch(_){}}
 function _highlight(value,query){
   let html=esc(value||'');
   const terms=PcaConstitutionSearch.parseQuery(query).terms.concat(PcaConstitutionSearch.parseQuery(query).phrases).sort((a,b)=>b.length-a.length);
@@ -2404,40 +2381,75 @@ function _highlight(value,query){
 }
 function renderPalTools(total){
   const books=[...new Set(SEARCH.map(h=>h.book))];
-  document.getElementById('palTools').innerHTML=books.map(book=>{
-    const label=BOOK_LABEL[book]||(COMPONENTS[book]&&COMPONENTS[book].abbr)||book.toUpperCase();
+  document.getElementById('palTools').innerHTML=`<button class="pal-filter" type="button" data-search-favorites title="Search bookmarked passages" aria-pressed="${palFavorites}">Bookmarks</button>`+books.map(book=>{
+    const label=BOOK_LABEL[book]||(COMPONENTS[book]&&COMPONENTS[book].abbr)||(COMPONENTS[book]&&COMPONENTS[book].name)||book.replace(/[-_]+/g,' ').replace(/\b[a-z]/g,c=>c.toUpperCase());
     return `<button class="pal-filter" type="button" data-search-book="${esc(book)}" aria-pressed="${palBooks.has(book)}">${esc(label)}</button>`;
   }).join('')+`<span class="pal-meta" role="status">${total?`${total} result${total===1?'':'s'}`:'Full-text search'}</span>`;
 }
 function palRender(q){
   if(!SEARCH) SEARCH=buildSearch();
   const query=q.trim();
-  const key=JSON.stringify([query,...palBooks]);
-  if(lastSearchIndex===SEARCH && lastSearchKey===key) return;
+  const key=JSON.stringify([query,...palBooks,palFavorites]);
+  if(!palFavorites && lastSearchIndex===SEARCH && lastSearchKey===key) return;
   lastSearchIndex=SEARCH; lastSearchKey=key;
   const list=byId('palHits');
   list.replaceChildren(); list.scrollTop=0; renderedHits=0; palSel=0;
-  if(!query){ palResults=[]; renderPalTools(0); list.innerHTML=`<div class="pal-empty"><b>Search every provision</b><br>Enter a reference, wording you remember, or a topic. Minor spelling mistakes are okay; put an exact phrase in quotation marks.</div>`; return; }
-  const result=PcaConstitutionSearch.search(SEARCH,query,{books:palBooks});
-  palResults=result.results.map(row=>({...row.record,_match:row}));
-  renderPalTools(result.total);
+  byId('palInput').removeAttribute('aria-activedescendant');
+  if(!query){ palResults=[]; renderPalTools(0); const recent=recentSearches(); list.innerHTML=`<div class="pal-empty"><b>Search every provision</b><br>Enter a reference, wording you remember, or a topic. Minor spelling mistakes are okay; put an exact phrase in quotation marks.${recent.length?`<div class="pal-recent-label">Recent searches</div><div class="pal-recents">${recent.map(q=>`<button type="button" class="pal-recent" data-recent="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:''}</div>`; return; }
+  const search=PcaConstitutionSearch;
+  const term=search.normalize(query);
+  const lookup=!palBooks.size && /^\d+[-.]\d+$/.test(query)?(query.includes('.')?'WCF ':'BCO ')+query:query;
+  const pool=palFavorites?SEARCH.filter(h=>!h.packKind && isBookmarked(h.ref,h.book)):SEARCH;
+  const result=search.search(pool,lookup,{books:palBooks});
+  // Only feature a chapter when its title matches the whole query or the reader supplied a reference.
+  const groups=[[],[],[],[],[],[]];
+  for(const row of result.results){
+    const h={...row.record,_match:row};
+    const title=search.normalize(h.title);
+    if(h.kind==='chapter' && !row.exactReference && !title.includes(term)) continue;
+    const rank=row.exactReference && h.kind!=='topic'?0:
+      h.kind==='topic' && title===term?1:h.kind==='chapter'?2:
+      searchGroup(h)==='Passages'?3:searchGroup(h)==='Topics'?4:5;
+    groups[rank].push(h);
+  }
+  // When a reader asks for a chapter by name, offer its provisions in reading order.
+  const chapter=groups[2].find(h=>search.normalize(h.title).replace(/^the /,'')===term);
+  if(chapter){
+    const inChapter=h=>h.book===chapter.book && h.open.ch===chapter.open.ch;
+    groups[3].sort((a,b)=>Number(inChapter(b))-Number(inChapter(a))||
+      (inChapter(a)?a.ref.localeCompare(b.ref,undefined,{numeric:true}):0));
+  }
+  palResults=groups.flat();
+  renderPalTools(palResults.length);
   appendHits(50);
-  if(!palResults.length) list.innerHTML='<div class="pal-empty"><b>No matching provision.</b><br>Check the reference or try fewer words. Search is spelling-tolerant for words of four or more letters.</div>';
+  if(palResults.length) byId('palInput').setAttribute('aria-activedescendant','palHit-0');
+  if(!palResults.length) list.innerHTML='<div class="pal-empty"><b>No matching provision.</b><br>'+
+    (palFavorites?'Try turning off Bookmarks to search beyond your saved passages.':palBooks.size?'Try another document or clear the selected filters.':'Check the reference or try fewer words.')+'</div>';
 }
 function appendHits(end){
   const query=byId('palInput').value.trim();
   const hits=palResults.slice(renderedHits,end).map((h,offset)=>{
     const i=renderedHits+offset;
-    const row=h._match, source=row.bestField==='title'?(h.title||h.text):row.bestField==='topics'?(h.topics||[]).join(' · '):h.text;
-    const snippet=PcaConstitutionSearch.excerpt(source,row.bestToken,190);
-    return `<div class="hit ${i===0?'sel':''}" data-i="${i}" role="option" aria-selected="${i===0}"><span class="ref">${esc(h.reference)}${h.packLabel?`<small class="source">${esc(h.packLabel)}</small>`:''}</span><span class="title">${_highlight(h.title||'Constitutional provision',query)}</span><span class="txt">${_highlight(snippet,query)}</span></div>`;
+    const row=h._match, source=!row.exactReference && row.bestField==='topics'?(h.topics||[]).join(' · '):h.text;
+    const snippet=PcaConstitutionSearch.excerpt(source,row.exactReference || row.bestField==='reference'?'':row.bestToken,190);
+    const previous=palResults[i-1], group=searchGroup(h), heading=!previous||searchGroup(previous)!==group?`<div class="pal-group">${esc(group)}</div>`:'';
+    return heading+`<div class="hit ${i===0?'sel':''}" id="palHit-${i}" data-i="${i}" role="option" aria-selected="${i===0}"><span class="ref">${esc(h.reference)}${h.packLabel?`<small class="source">${esc(h.packLabel)}</small>`:""}</span><span class="title">${_highlight(h.title||'Constitutional provision',query)}</span><span class="txt">${_highlight(snippet,query)}</span></div>`;
   }).join('');
   byId('palHits').insertAdjacentHTML('beforeend',hits);
   renderedHits=Math.min(end,palResults.length);
 }
+function searchGroup(h){
+  if(h.packKind) return 'Study materials';
+  if(h.kind==='topic') return 'Topics';
+  if(h.kind==='chapter') return 'Chapters';
+  if(officialSupplements?.has(h.book)) return 'Supplementary material';
+  if(h._match?.bestField==='topics') return 'Topics';
+  return 'Passages';
+}
 function selectHit(index,reveal){
   palSel=Math.max(0,Math.min(index,palResults.length-1));
   if(reveal && palSel>=renderedHits) appendHits(palSel+50);
+  if(palResults.length) byId('palInput').setAttribute('aria-activedescendant','palHit-'+palSel);
   document.querySelectorAll('#palHits .hit').forEach((el,i)=>{
     const selected=i===palSel;
     el.classList.toggle('sel',selected); el.setAttribute('aria-selected',selected);
@@ -2448,6 +2460,7 @@ function restoreSearch(saved={}){
   const input=byId('palInput');
   input.value=saved.query||'';
   palBooks=new Set(saved.books);
+  palFavorites=!!saved.favorites;
   palRender(input.value);
   if(saved.index>=renderedHits) appendHits(saved.index+50);
   byId('palHits').scrollTop=saved.top||0;
@@ -2460,6 +2473,7 @@ function passageRoute(book,target){
 }
 function palGo(i){
   const hit=palResults[i]; if(!hit) return;
+  saveRecentSearch(byId('palInput').value);
   const stepping=!!visit.match;
   const search=stepping?{...visit.match.search,index:i}:{...searchPosition(),index:i};
   palSel=i;
@@ -2469,15 +2483,16 @@ function palGo(i){
     :hit.packKind==='commentary'?{tab:'comm',packLabel:hit.packLabel}
       :hit.packKind==='footnotes'?{tab:'fn'}:{};
   if(hit.commentarySectionId) options.commentarySectionId=hit.commentarySectionId;
-  writeVisit({route:passageRoute(hit.book,target),target,match,panel:hit.noDrawer?null:'drawer',drawer:{ref:hit.ref,...options}},stepping);
+  writeVisit({route:passageRoute(hit.book,target),target,match,panel:hit.packKind?'drawer':null,drawer:hit.packKind?{ref:hit.ref,...options}:null},stepping);
 }
 function renderMatchNav(){
   byId('pageMatches').replaceChildren();
   byId('drawerMatches').replaceChildren();
   if(!visit.match) return;
   const host=byId(visit.panel==='drawer'?'drawerMatches':'pageMatches');
-  host.innerHTML='<button data-results>‹ Back to results</button>'
-    +'<button data-step="-1" aria-label="Previous match" '+(palSel===0?'disabled':'')+'>‹</button>'
+  host.innerHTML='<button data-results>‹ Back to results</button>';
+  if(palResults.length<=1) return;
+  host.innerHTML+='<button data-step="-1" aria-label="Previous match" '+(palSel===0?'disabled':'')+'>‹</button>'
     +'<span aria-live="polite">Match '+(palSel+1)+' of '+palResults.length+'</span>'
     +'<button data-step="1" aria-label="Next match" '+(palSel+1>=palResults.length?'disabled':'')+'>›</button>';
 }
@@ -2514,9 +2529,9 @@ function toggleVref(vr){
 function closeMenu(){ const m=document.getElementById('mobileMenu'); if(m){ m.classList.remove('open'); const b=document.getElementById('hamburger'); b.setAttribute('aria-expanded','false'); b.setAttribute('aria-label','Open menu'); } }
 byId('readerBack').addEventListener('click',readerBack);
 document.getElementById('brand').addEventListener('click', ()=>{ closeMenu(); navigatePage(''); });
-document.getElementById('books').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) navigatePage(b.dataset.book); });
 byId('hamburger').addEventListener('click', ()=>{ if(visit.panel==='menu') readerBack(); else openPanel('menu'); });
 document.body.addEventListener('click', e=>{
+  if(handleReaderClick(e)) return;
   if(e.target.closest('a[href="#"]')) e.preventDefault();   // placeholder citation links: don't navigate to '#'
   if(visit.panel==='menu' && !e.target.closest('#mobileMenu,#hamburger,#readerBack,[data-book],[data-home],[data-about],[data-anchor],[data-ref],.bn,.home-jump')){
     dismissPanel(); return;
@@ -2547,14 +2562,17 @@ document.body.addEventListener('click', e=>{
   const indexLink=e.target.closest('.bco-index-link');
   if(indexLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
     e.preventDefault();
-    navigatePage(indexLink.hash.slice(1)); return;
+    const [book,ref]=indexLink.hash.slice(1).split('/');
+    if(documentReferenceTarget(book,ref)) showReferencePreview(indexLink);
+    else navigatePage(indexLink.hash.slice(1));
+    return;
   }
   const ja=e.target.closest('[data-anchor]');
   if(ja){
     const target={...cur.o,anchor:ja.dataset.anchor};
     navigatePage(passageRoute(current,target),target); return;
   }
-  const ns = e.target.closest('.note-save'); if(ns){ const ta=document.querySelector('#drawer .note-input'); const v=ta&&ta.value.trim(); if(v){ (NOTES[drawerRef]=NOTES[drawerRef]||[]).push({who:"You", when:noteDate(), text:v}); saveNotes(); SEARCH=null; } dTab='notes'; renderDrawer(); return; }
+  const ns = e.target.closest('.note-save'); if(ns){ const ta=document.querySelector('#drawer .note-input'); const v=ta&&ta.value.trim(); if(v){ (NOTES[drawerRef]=NOTES[drawerRef]||[]).push({who:"You", when:noteDate(), book:current, text:v}); saveNotes(); SEARCH=null; } dTab='notes'; renderDrawer(); return; }
   const nd = e.target.closest('.note-del'); if(nd){ const i=+nd.dataset.i; if(NOTES[drawerRef]){ NOTES[drawerRef].splice(i,1); if(!NOTES[drawerRef].length) delete NOTES[drawerRef]; } saveNotes(); SEARCH=null; dTab='notes'; renderDrawer(); return; }
   const cb = e.target.closest('.csub'); if(cb){ dCommSel=+cb.dataset.csub; renderDrawer(); return; }
   const dt = e.target.closest('.dtab'); if(dt){ dTab=dt.dataset.tab; renderDrawer(); return; }
@@ -2565,12 +2583,8 @@ document.body.addEventListener('click', e=>{
   const va = e.target.closest('.vall'); if(va){ const view=va.closest('.proofs-view'); const open=va.getAttribute('aria-pressed')!=='true'; view.querySelectorAll('.vref').forEach(a=>a.classList.toggle('open',open)); rebuildVerses(view); return; }
   if(e.target.closest('.home-jump')){ openPal(); return; }
   const mm = e.target.closest('.mm-item'); if(mm){ if(mm.hasAttribute('data-home')) navigatePage(''); else if(mm.hasAttribute('data-install')){ dismissPanel(); promptInstall(); } else if(mm.hasAttribute('data-import')) openPanel('packs'); else if(mm.hasAttribute('data-about')) navigatePage('about'); else if(mm.hasAttribute('data-share')){ dismissPanel(); shareApp(); } else navigatePage(mm.dataset.book); return; }
-  const bn = e.target.closest('.bn'); if(bn){ const a=bn.dataset.bn; if(a==='library') navigatePage(''); else if(a==='search') openPal(); else navigatePage(current==='bco-subject-index'?'bco':current==='incorporation'?'':current); return; }
   const about = e.target.closest('[data-about]'); if(about){ navigatePage('about'); return; }
   const home = e.target.closest('[data-home]'); if(home){ navigatePage(''); return; }
-  const bookLink = e.target.closest('.rail-back,.read-back,.entry,.hentry'); if(bookLink){ navigatePage(bookLink.dataset.book); return; }
-  const toc = e.target.closest('.toc a'); if(toc){ openFromEl(toc); return; }
-  const pg = e.target.closest('.pgnav'); if(pg){ pg.hasAttribute('data-contents') ? navigatePage(pg.dataset.book) : openFromEl(pg); return; }
   const den = e.target.closest('.density button'); if(den){ document.getElementById('doc').className='doc cat-'+den.dataset.density; document.querySelectorAll('.density button').forEach(b=>b.setAttribute('aria-pressed', b===den)); return; }
   const sig = e.target.closest('.sig, .sig-inline'); if(sig){ openDrawer(sig.dataset.ref); return; }
   const fn = e.target.closest('.fnref'); if(fn){ const pv=fn.closest('.prov[id]'); if(pv){ openDrawer(pv.id.slice(2)); dTab='fn'; dFnSel=parseInt(fn.textContent,10)||null; renderDrawer(); } return; }
@@ -2609,10 +2623,12 @@ bcoTranslations().forEach(pack=>{
 });
 const savedLanguage=readBcoLanguage();
 languageSelect.value=offeredLanguages.has(savedLanguage)?savedLanguage:'auto';
-languageSelect.addEventListener('change',()=>setBcoLanguage(languageSelect.value));
+languageSelect.addEventListener('change',()=>{ setBcoLanguage(languageSelect.value); refreshNav(); updateReaderChrome(true); });
 byId('palClose').addEventListener('click', dismissPanel);
 byId('palWrap').addEventListener('click', e=>{ if(e.target.id==='palWrap') dismissPanel(); });
 document.getElementById('palTools').addEventListener('click', e=>{
+  const favorite=e.target.closest('[data-search-favorites]');
+  if(favorite){ palFavorites=!palFavorites; palRender(byId('palInput').value); rememberVisit(true); return; }
   const b=e.target.closest('[data-search-book]'); if(!b) return;
   const book=b.dataset.searchBook; palBooks.has(book)?palBooks.delete(book):palBooks.add(book);
   palRender(document.getElementById('palInput').value);
@@ -2659,7 +2675,7 @@ document.getElementById('importFile').addEventListener('change', e=>{
   r.readAsText(f); e.target.value='';
 });
 document.getElementById('palInput').addEventListener('input', e=>{ palRender(e.target.value); rememberVisit(true); });
-document.getElementById('palHits').addEventListener('click', e=>{ const h=e.target.closest('.hit'); if(h&&h.dataset.i!=null) palGo(+h.dataset.i); });
+document.getElementById('palHits').addEventListener('click', e=>{ const recent=e.target.closest('[data-recent]'); if(recent){ byId('palInput').value=recent.dataset.recent; palRender(byId('palInput').value); rememberVisit(true); byId('palInput').focus({preventScroll:true}); return; } const h=e.target.closest('.hit'); if(h&&h.dataset.i!=null) palGo(+h.dataset.i); });
 byId('palHits').addEventListener('scroll', e=>{
   const list=e.currentTarget;
   if(renderedHits<palResults.length && list.scrollTop+list.clientHeight>=list.scrollHeight-100) appendHits(renderedHits+50);
@@ -2676,6 +2692,8 @@ document.addEventListener('keydown', e=>{
   if(byId('referencePreview').open) return;
   if((e.metaKey||e.ctrlKey)&&e.key==='k'){ e.preventDefault(); openPal(); }
   if(e.key==='Escape'){
+    const actions=document.querySelector('.study-actions[open]');
+    if(actions){ actions.open=false; actions.querySelector('summary').focus({preventScroll:true}); return; }
     dismissPanel();
   }
 });
@@ -2691,7 +2709,7 @@ document.addEventListener('keydown', e=>{
 
 /* ── sequential nav: ← / → arrow keys (desktop) ── */
 document.addEventListener('keydown', e=>{
-  if(view!=='read') return;
+  if(view!=='read' || visit.panel || e.target.closest('#rail')) return;
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   if(/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName||''))) return;
   if(document.getElementById('palWrap').classList.contains('show')) return;
@@ -2703,7 +2721,7 @@ document.addEventListener('keydown', e=>{
 let tsX=0, tsY=0, tracking=false;
 document.addEventListener('touchstart', e=>{
   // ignore swipes that begin on the open drawer/sheet or the palette
-  if(view!=='read') { tracking=false; return; }
+  if(view!=='read' || visit.panel || e.target.closest('#rail,.botnav,header')) { tracking=false; return; }
   if(document.getElementById('drawer').classList.contains('show')) { tracking=false; return; }
   const t=e.changedTouches[0]; tsX=t.clientX; tsY=t.clientY; tracking=true;
 }, {passive:true});
@@ -2714,15 +2732,8 @@ document.addEventListener('touchend', e=>{
   if(Math.abs(dx)>70 && Math.abs(dx) > Math.abs(dy)*1.8){ goRelative(dx<0 ? 1 : -1); }
 }, {passive:true});
 
-function refreshNav(){   // inject header + hamburger entries for pack-added books (built-ins are static HTML)
-  document.querySelectorAll('[data-customnav]').forEach(el=>el.remove());
-  const books=document.getElementById('books'), menu=document.getElementById('mmDocuments');
-  window.BOOK_PACKS.forEach(bp=>{
-    const c=bp.component;
-    if(books){ const b=document.createElement('button'); b.dataset.book=c.key; b.setAttribute('data-customnav','1'); b.textContent=c.abbr||c.name; books.appendChild(b); }
-    if(menu){ const m=document.createElement('button'); m.className='mm-item'; m.dataset.book=c.key; m.setAttribute('data-customnav','1'); m.textContent=c.name; menu.appendChild(m); }
-  });
-}
+function refreshNav(){ byId('libraryMenu').innerHTML=libraryChoices(); }
+initLibrary();
 history.scrollRestoration='manual';
 window.addEventListener('popstate', e=>restoreVisit(e.state));
 window.addEventListener('pagehide', ()=>rememberVisit(true));
