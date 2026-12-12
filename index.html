@@ -884,7 +884,11 @@ function minutesLinksHtml(relationshipId){
   }catch(e){}
 })();
 officialSupplements.forEach(registerBook);
-const saveNotes = ()=>{ try{ localStorage.setItem("pcacon.notes", JSON.stringify(NOTES)); }catch(e){} };
+const saveNotes = ()=>{
+  // Every note mutation changes the records indexed by search, even in memory-only mode.
+  SEARCH=null;
+  try{ localStorage.setItem("pcacon.notes", JSON.stringify(NOTES)); }catch(e){}
+};
 const saveCommentaries = ()=>{ try{
   // Structured commentary blocks already contain the full rendered text. Keep
   // the paragraphs fallback in portable pack files, but omit it from browser
@@ -1242,6 +1246,8 @@ function rememberVisit(persist){
 function writeVisit(next, replace=false){
   rememberVisit(true);
   const previous=visit;
+  // Keep the underlying passage, match, or drawer intact while the dialog is open.
+  if(next.preview) next={...previous,preview:next.preview};
   if(next.panel && !next.match && next.route===previous.route){
     next.density=previous.density;
     next.expanded=previous.expanded;
@@ -1252,7 +1258,7 @@ function writeVisit(next, replace=false){
   history[replace?'replaceState':'pushState'](visit,'',url);
   displayVisit(previous);
 }
-function transientPanel(){ return ['menu','contents','library','preview'].includes(visit.panel); }
+function transientPanel(){ return !!visit.preview || ['menu','contents','library'].includes(visit.panel); }
 function navigatePage(route, target){
   if(transientPanel() && visit.route===route && !target && visit.panel!=='contents'){ readerBack(); return; }
   if(visit.route===route && !visit.panel && !visit.match && !target && view!=='read'){ window.scrollTo(0,0); return; }
@@ -1285,6 +1291,12 @@ function restoreVisit(state){
 }
 function displayVisit(previous){
   byId('referencePreview').close();
+  // Dialog-only traversals should leave focus, scroll position and unsaved drafts in place.
+  if(previous?.preview?.origin===visit.key) return;
+  if(visit.preview && visit.preview.origin===previous?.key){
+    restoreReferencePreview();
+    return;
+  }
   document.querySelectorAll('header[inert], main[inert], .botnav[inert], #rail[inert], #gutter[inert]').forEach(el=>el.inert=false);
   closeMenu();
   hideDrawer();
@@ -1342,6 +1354,7 @@ function displayVisit(previous){
       destination.focus({preventScroll:true});
     }
   }
+  if(visit.preview) restoreReferencePreview();
 }
 function pagedRoute(book, rest){
   if(book === 'wcf'){
@@ -1793,6 +1806,27 @@ function showScripturePreview(trigger){
   byId('referencePreviewOpen').hidden=true;
   openReferencePreview(trigger);
 }
+// Store a locator, never source HTML or a DOM node, for Forward and reload.
+const previewLinks='.cross-reference,.bco-index-link,.scripture-reference';
+function visitReferencePreview(trigger){
+  const scope=trigger.closest('#drawer')?'drawer':'doc';
+  const index=[...byId(scope).querySelectorAll(previewLinks)].indexOf(trigger);
+  if(index<0) return;
+  writeVisit({preview:{origin:visit.key,scope,index}});
+}
+function restoreReferencePreview(){
+  const {scope,index}=visit.preview;
+  const trigger=byId(scope)?.querySelectorAll(previewLinks)[index];
+  if(!trigger) return;
+  if(trigger.matches('.scripture-reference')) showScripturePreview(trigger);
+  else showReferencePreview(trigger);
+}
+function dismissReferencePreview(event){
+  event.preventDefault();
+  readerBack();
+}
+byId('referencePreview').addEventListener('cancel',dismissReferencePreview);
+byId('referencePreview').querySelector('form').addEventListener('submit',dismissReferencePreview);
 function openReferencePreview(trigger){
   trigger.focus({preventScroll:true});
   const dialog=byId('referencePreview');
@@ -2545,7 +2579,7 @@ document.body.addEventListener('click', e=>{
     return;
   }
   const scripture=e.target.closest('.scripture-reference');
-  if(scripture){ showScripturePreview(scripture); return; }
+  if(scripture){ visitReferencePreview(scripture); return; }
   const crossReference=e.target.closest('.cross-reference,#referencePreviewOpen');
   if(crossReference && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
     e.preventDefault();
@@ -2556,14 +2590,14 @@ document.body.addEventListener('click', e=>{
       const destination=byId('p-'+route.split('/')[1])?.querySelector('.n') || byId('doc').querySelector('h1');
       if(destination?.tagName==='H1') destination.tabIndex=-1;
       destination?.focus({preventScroll:true});
-    }else showReferencePreview(crossReference);
+    }else visitReferencePreview(crossReference);
     return;
   }
   const indexLink=e.target.closest('.bco-index-link');
   if(indexLink && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey){
     e.preventDefault();
     const [book,ref]=indexLink.hash.slice(1).split('/');
-    if(documentReferenceTarget(book,ref)) showReferencePreview(indexLink);
+    if(documentReferenceTarget(book,ref)) visitReferencePreview(indexLink);
     else navigatePage(indexLink.hash.slice(1));
     return;
   }
@@ -2572,8 +2606,8 @@ document.body.addEventListener('click', e=>{
     const target={...cur.o,anchor:ja.dataset.anchor};
     navigatePage(passageRoute(current,target),target); return;
   }
-  const ns = e.target.closest('.note-save'); if(ns){ const ta=document.querySelector('#drawer .note-input'); const v=ta&&ta.value.trim(); if(v){ (NOTES[drawerRef]=NOTES[drawerRef]||[]).push({who:"You", when:noteDate(), book:current, text:v}); saveNotes(); SEARCH=null; } dTab='notes'; renderDrawer(); return; }
-  const nd = e.target.closest('.note-del'); if(nd){ const i=+nd.dataset.i; if(NOTES[drawerRef]){ NOTES[drawerRef].splice(i,1); if(!NOTES[drawerRef].length) delete NOTES[drawerRef]; } saveNotes(); SEARCH=null; dTab='notes'; renderDrawer(); return; }
+  const ns = e.target.closest('.note-save'); if(ns){ const ta=document.querySelector('#drawer .note-input'); const v=ta&&ta.value.trim(); if(v){ (NOTES[drawerRef]=NOTES[drawerRef]||[]).push({who:"You", when:noteDate(), book:current, text:v}); saveNotes(); } dTab='notes'; renderDrawer(); return; }
+  const nd = e.target.closest('.note-del'); if(nd){ const i=+nd.dataset.i; if(NOTES[drawerRef]){ NOTES[drawerRef].splice(i,1); if(!NOTES[drawerRef].length) delete NOTES[drawerRef]; } saveNotes(); dTab='notes'; renderDrawer(); return; }
   const cb = e.target.closest('.csub'); if(cb){ dCommSel=+cb.dataset.csub; renderDrawer(); return; }
   const dt = e.target.closest('.dtab'); if(dt){ dTab=dt.dataset.tab; renderDrawer(); return; }
   const fc = e.target.closest('.fchip'); if(fc){ dFilter=fc.dataset.filter; renderDrawer(); return; }
